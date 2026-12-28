@@ -1,0 +1,28 @@
+<resources>
+<string name="update_available">Update available</string>
+<string name="update_stable">Release</string>
+<string name="update_unavailable">No compatible newer build</string>
+<string name="update_confirm">Download update?</string>
+<string name="update_yes">Yes</string>
+<string name="update_no">No</string>
+<string name="update_checking">Checking GitHub Releases…</string>
+<string name="update_none">No compatible updates available</string>
+<string name="update_failure">Update failed. Check your connection and try again.</string>
+<string name="update_in_progress">An update is already downloading or being verified.</string>
+<string name="update_verifying">Verifying APK</string>
+<string name="update_install">Install verified update</string>
+<string name="update_check">Check for updates</string>
+<string name="update_install_permission">Allow installation</string>
+<string name="update_install_permission_help">Android requires permission to install updates from OpenHome. Enable it in the system screen, then select the green update button again.</string>
+<string name="update_installer_missing">System APK installer unavailable</string>
+<string name="opt_storage">Update requires %1$s. Available space is %2$s.</string>
+<string name="opt_interrupted">Download interrupted. Resume available.</string>
+<string name="update_title">Check for updates</string>
+<string name="update_mode">Updates · %1$s</string>
+<string-array name="update_modes">
+    <item>Manual only</item><item>On open (once daily)</item>
+    <item>Every 24 hours</item><item>Every 6 hours</item>
+</string-array>
+<string name="open_options">More options</string>
+<string name="open_tile">Appearance and shortcuts</string>
+</resources>

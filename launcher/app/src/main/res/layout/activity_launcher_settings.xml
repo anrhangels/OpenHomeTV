@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:baselineAligned="false" android:orientation="horizontal" android:background="#101010">
+    <LinearLayout android:layout_width="212dp" android:layout_height="match_parent"
+        android:orientation="vertical" android:background="#181818" android:paddingHorizontal="22dp"
+        android:paddingTop="32dp" android:paddingBottom="22dp">
+        <TextView android:layout_width="match_parent" android:layout_height="36dp"
+            android:drawableStart="@drawable/oh_small" android:drawablePadding="9dp"
+            android:paddingStart="10dp" android:gravity="center_vertical"
+            android:text="@string/app_name" android:textColor="#FAFAFA"
+            android:fontFamily="@string/font_medium" android:textSize="21sp"/>
+        <LinearLayout android:id="@+id/settingsNavigation" android:layout_width="match_parent"
+            android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical"
+            android:layout_marginTop="31dp"/>
+        <TextView android:id="@+id/versionLabel" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:paddingStart="11dp"
+            android:fontFamily="monospace" android:textSize="13sp" android:textColor="#ABABAB"/>
+    </LinearLayout>
+    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
+        android:orientation="vertical" android:paddingHorizontal="30dp" android:paddingTop="32dp">
+        <TextView android:id="@+id/sectionTitle" android:layout_width="match_parent"
+            android:layout_height="44dp" android:textColor="#F4F4F4" android:textSize="29sp"
+            android:fontFamily="@string/font_medium"/>
+        <ScrollView android:id="@+id/settingsScroll" android:layout_width="match_parent"
+            android:layout_height="match_parent" android:layout_marginTop="22dp" android:scrollbars="none">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:paddingBottom="28dp">
+            <LinearLayout android:id="@+id/section0" android:orientation="vertical"
+                android:layout_width="match_parent" android:layout_height="wrap_content">
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="0dp"
+                    android:text="@string/columns_label"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="16sp" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="7dp"
+                    android:orientation="horizontal">
+
+                    <TextView android:id="@+id/columns4" style="@style/SettingsColumnChoice" android:text="4" />
+                    <TextView android:id="@+id/columns5" style="@style/SettingsColumnChoice" android:text="5" />
+                    <TextView android:id="@+id/columns6" style="@style/SettingsColumnChoice" android:text="6" />
+                    <TextView android:id="@+id/columns7" style="@style/SettingsColumnChoice" android:text="7" />
+                </LinearLayout>
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="15dp"
+                    android:text="@string/rows_below_dock_label"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="16sp" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="7dp"
+                    android:orientation="horizontal">
+
+                    <TextView android:id="@+id/rows0" style="@style/SettingsColumnChoice" android:text="0" />
+                    <TextView android:id="@+id/rows1" style="@style/SettingsColumnChoice" android:text="1" />
+                    <TextView android:id="@+id/rows2" style="@style/SettingsColumnChoice" android:text="2" />
+                    <TextView android:id="@+id/rows3" style="@style/SettingsColumnChoice" android:text="3" />
+                </LinearLayout>
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="15dp"
+                    android:text="@string/dock_opacity_label"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="16sp" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="7dp"
+                    android:orientation="horizontal">
+
+                    <TextView android:id="@+id/dock100" style="@style/SettingsColumnChoice" android:text="100%" />
+                    <TextView android:id="@+id/dock70" style="@style/SettingsColumnChoice" android:text="70%" />
+                    <TextView android:id="@+id/dock50" style="@style/SettingsColumnChoice" android:text="50%" />
+                    <TextView android:id="@+id/dock40" style="@style/SettingsColumnChoice" android:text="40%" />
+                    <TextView android:id="@+id/dock30" style="@style/SettingsColumnChoice" android:text="30%" />
+                </LinearLayout>
+                <TextView
+                    android:id="@+id/wallpaperChoice"
+                    style="@style/SettingsRow"
+                    android:layout_marginTop="15dp" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/section1" android:orientation="vertical"
+                android:layout_width="match_parent" android:layout_height="wrap_content">
+                <TextView
+                    android:id="@+id/reorderChoice"
+                    style="@style/SettingsRow"
+                    android:layout_marginTop="0dp"
+                    android:text="@string/reorder"
+                    android:visibility="gone" />
+                <TextView
+                    android:id="@+id/openOnStartChoice"
+                    style="@style/SettingsRow"
+                    android:layout_marginTop="15dp"
+                    android:visibility="gone" />
+                <TextView
+                    android:id="@+id/followThemeChoice"
+                    style="@style/SettingsRow"
+                    android:layout_marginTop="15dp"
+                    android:text="@string/follow_theme" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="15dp"
+                    android:text="@string/follow_theme_hint"
+                    android:textColor="#B9B9B9"
+                    android:textSize="14sp" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/section2" android:orientation="vertical"
+                android:layout_width="match_parent" android:layout_height="wrap_content">
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="0dp"
+                    android:text="@string/dream_name"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="16sp" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="7dp"
+                    android:orientation="horizontal">
+
+                    <TextView android:id="@+id/clockSystem" style="@style/SettingsColumnChoice" android:text="@string/clock_format_system" />
+                    <TextView android:id="@+id/clock12" style="@style/SettingsColumnChoice" android:text="@string/clock_format_12" />
+                    <TextView android:id="@+id/clock24" style="@style/SettingsColumnChoice" android:text="@string/clock_format_24" />
+                </LinearLayout>
+            </LinearLayout>
+            <LinearLayout android:id="@+id/section3" android:orientation="vertical"
+                android:layout_width="match_parent" android:layout_height="wrap_content">
+                <TextView
+                    android:id="@+id/animationsChoice"
+                    style="@style/SettingsRow"
+                    android:layout_marginTop="0dp" />
+                <TextView
+                    android:id="@+id/advancedChoice"
+                    style="@style/SettingsRow"
+                    android:layout_marginTop="15dp" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="15dp"
+                    android:text="@string/advanced_effects_warning"
+                    android:textColor="#B9B9B9"
+                    android:textSize="14sp" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/section4" android:orientation="vertical"
+                android:layout_width="match_parent" android:layout_height="wrap_content">
+                <TextView
+                    android:id="@+id/openOptions"
+                    style="@style/SettingsRow"
+                    android:layout_marginTop="0dp"
+                    android:text="@string/open_options" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/section5" android:orientation="vertical"
+                android:layout_width="match_parent" android:layout_height="wrap_content">
+                <TextView
+                    android:id="@+id/updateMode"
+                    style="@style/SettingsRow"
+                    android:layout_marginTop="0dp" />
+                <TextView
+                    android:id="@+id/checkUpdates"
+                    android:text="@string/update_check"
+                    style="@style/SettingsRow"
+                    android:layout_marginTop="15dp" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/section6" android:orientation="vertical"
+                android:layout_width="match_parent" android:layout_height="wrap_content">
+                <TextView
+                    android:id="@+id/defaultHomeChoice"
+                    style="@style/SettingsRow"
+                    android:layout_marginTop="0dp"
+                    android:text="@string/home_settings" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="15dp"
+                    android:text="@string/home_settings_help"
+                    android:textColor="#B9B9B9"
+                    android:textSize="14sp" />
+                <TextView
+                    android:id="@+id/tvSettingsChoice"
+                    style="@style/SettingsRow"
+                    android:layout_marginTop="15dp"
+                    android:text="@string/tv_settings" />
+            </LinearLayout>
+            </LinearLayout>
+        </ScrollView>
+    </LinearLayout>
+    <LinearLayout android:layout_width="272dp" android:layout_height="match_parent"
+        android:orientation="vertical" android:paddingTop="96dp" android:paddingEnd="32dp">
+        <TextView android:id="@+id/previewLabel" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:textColor="#DDDDDD" android:textSize="16sp"/>
+        <com.gathin.tvhome.SettingsPreview android:id="@+id/settingsPreview"
+            android:layout_width="match_parent" android:layout_height="178dp"/>
+        <TextView android:id="@+id/previewHint" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:textColor="#B9B9B9"
+            android:textSize="15sp" android:lineSpacingExtra="4dp"/>
+    </LinearLayout>
+</LinearLayout>
