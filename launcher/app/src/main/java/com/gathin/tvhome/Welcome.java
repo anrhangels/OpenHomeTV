@@ -153,8 +153,8 @@ final class Welcome {
     }
 
     private void guide() {
-        String[] tips = ru ? new String[]{"← →   Выберите приложение","Удерживайте ОК для перемещения и настройки плитки","↓   Откройте библиотеку приложений","↑   Перейдите к источникам и настройкам"}
-            : new String[]{"← →   Select an app","Hold OK to move or customize a tile","↓   Open the app library","↑   Reach inputs and settings"};
+        String[] tips = ru ? new String[]{"← →   Выберите приложение","Удерживайте ОК для перемещения и настройки плитки","↓ ↓   Дважды нажмите вниз в нижнем ряду, чтобы открыть библиотеку","↑   Перейдите к источникам и настройкам"}
+            : new String[]{"← →   Select an app","Hold OK to move or customize a tile","↓ ↓   Press Down twice on the bottom row to open the library","↑   Reach inputs and settings"};
         TvPanel panel = new TvPanel(home, (ru ? "Управление" : "Remote tour") + "    " + (lesson+1) + " / " + tips.length);
         current = panel;
         panel.gravity = lesson==3 ? Gravity.BOTTOM : Gravity.CENTER;

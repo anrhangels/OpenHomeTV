@@ -300,8 +300,8 @@ final class HomeControls {
     void remote(int focus) {
         TvPanel panel = new TvPanel(home,ru ? "Кнопки пульта" : "Remote buttons");
         panel.width = 500;
-        String[] labels = ru ? new String[]{"Двойное HOME","Удержание HOME","Назад","Удержание Назад","Вниз","Шестерёнка","Меню"}
-            : new String[]{"Double Home","Hold Home","Back","Hold Back","Down","Gear","Menu"};
+        String[] labels = ru ? new String[]{"Двойное HOME","Удержание HOME","Назад","Удержание Назад",binding(4)==5 ? "Дважды вниз" : "Вниз","Шестерёнка","Меню"}
+            : new String[]{"Double Home","Hold Home","Back","Hold Back",binding(4)==5 ? "Double Down" : "Down","Gear","Menu"};
         panel.text(ru ? "HOME зависит от прошивки ТВ. Удержание шестерёнки открывает настройки." : "Home depends on TV firmware. Hold the gear for settings.",15,0xffcbd3df);
         for (int i=0;i<labels.length;i++) {
             final int at=i;

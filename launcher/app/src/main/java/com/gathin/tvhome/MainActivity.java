@@ -158,7 +158,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             } else if (event.getAction()==1) root.removeCallbacks(trainingHold);
             return true;
         }
-        if (training==2 && key==20 && event.getAction()==KeyEvent.ACTION_UP) onLibraryRequested();
+        if (training==2 && key==KeyEvent.KEYCODE_DPAD_DOWN) return handleDown(event, 5);
         return true;
     }
 
@@ -197,6 +197,20 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         catch (android.content.ActivityNotFoundException e) { SettingsFile.local(this,restore); }
     }
 
+    private final DownGesture downGesture = new DownGesture();
+
+    private boolean handleDown(KeyEvent event, int action) {
+        int position = focusedTilePosition();
+        if (event.getAction() == KeyEvent.ACTION_DOWN) {
+            downGesture.press(event.getDownTime(), position, event.getRepeatCount());
+        } else if (event.getAction() == KeyEvent.ACTION_UP &&
+                downGesture.release(event.getDownTime(), event.getEventTime(), position, event.isCanceled(), action == 5)) {
+            if (action == 5) onLibraryRequested();
+            else controls.run(action);
+        }
+        return true;
+    }
+
     private boolean customKey(KeyEvent e) {
         if (reordering || openPopup!=null || cardPrompt!=null || welcome.active()) return false;
         int code=e.getKeyCode();
@@ -219,13 +233,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (!down) controls.run(controls.binding(6));
             return true;
         }
-        if (code==20 && adapter.appCount()==0 && appLibraryEnabled && controls.binding(4)==5) {
-            if (!down) onLibraryRequested();
-            return true;
-        }
-        if (code==20 && grid.hasFocus() && (singleRow || focusedTilePosition()+COLUMNS>=adapter.appCount())) {
-            if (!down) controls.run(controls.binding(4));
-            return true;
+        if (code == KeyEvent.KEYCODE_DPAD_DOWN) {
+            if (adapter.appCount()==0 && appLibraryEnabled && controls.binding(4)==5)
+                return handleDown(e, 5);
+            if (grid.hasFocus() && (singleRow || focusedTilePosition()+COLUMNS>=adapter.appCount()))
+                return handleDown(e, controls.binding(4));
+            // Navigation from the header or another row owns this whole press.
+            downGesture.reset();
         }
         if (singleRow && controls.prefs.getBoolean("loop",false) && grid.hasFocus() && (code==21 || code==22)) {
             int pos=focusedTilePosition(), end=adapter.appCount()-1;
@@ -1636,6 +1650,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
+        if (!hasFocus) downGesture.reset();
         if (hasFocus) {
             startPendingSettingsReorder();
             if (libraryFocusPending && appLibrary == null) focusLibrary();
@@ -1724,6 +1739,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
      */
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
+        if (event.getKeyCode()!=KeyEvent.KEYCODE_DPAD_DOWN || overlay!=null || appLibrary!=null) downGesture.reset();
         // A real key, not onUserInteraction: that also runs when the firmware starts Live TV over Home at power-on.
         if (event.getAction() == KeyEvent.ACTION_DOWN) HomeKeyService.keyOnHome();
         if (homeIgnoreChannelKeys && RemoteKeys.isChannelKey(event.getKeyCode())) return true;
