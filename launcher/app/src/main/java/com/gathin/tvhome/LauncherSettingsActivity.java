@@ -198,6 +198,34 @@ public final class LauncherSettingsActivity extends Activity {
     }
 
     private int page;
+    private Config previewConfig;
+
+    // FocusFinder can jump diagonally across the help text into the section rail.
+    private boolean moveWithinSection(View current, boolean down) {
+        android.view.ViewGroup group=findViewById(groups[page]);
+        ArrayList<View> buttons=group.getFocusables(View.FOCUS_FORWARD);
+        if (!buttons.contains(current)) return false;
+        android.graphics.Rect origin=new android.graphics.Rect();
+        current.getDrawingRect(origin);
+        group.offsetDescendantRectToMyCoords(current,origin);
+        android.graphics.Rect bounds=new android.graphics.Rect();
+        View best=null;
+        int distance=Integer.MAX_VALUE, lateral=Integer.MAX_VALUE;
+        for (View candidate:buttons) {
+            if (candidate==current || !candidate.isEnabled() || !candidate.isShown()) continue;
+            candidate.getDrawingRect(bounds);
+            group.offsetDescendantRectToMyCoords(candidate,bounds);
+            int dy=down ? bounds.top-origin.bottom : origin.top-bounds.bottom;
+            int dx=Math.abs(bounds.centerX()-origin.centerX());
+            if (dy>=0 && (dy<distance || (dy==distance && dx<lateral))) {
+                best=candidate;
+                distance=dy;
+                lateral=dx;
+            }
+        }
+        if (best!=null) best.requestFocus();
+        return true;
+    }
     private final int[] groups={R.id.section0,R.id.section1,R.id.section2,R.id.section3,
             R.id.section4,R.id.section5,R.id.section6};
     private final TextView[] navigation=new TextView[groups.length];
@@ -290,7 +318,8 @@ public final class LauncherSettingsActivity extends Activity {
         }
         ((TextView)findViewById(R.id.sectionTitle)).setText(navigation[index].getText());
         ((TextView)findViewById(R.id.previewHint)).setText(hints[index]);
-        ((SettingsPreview)findViewById(R.id.settingsPreview)).update(Config.load(this),page);
+        if (previewConfig==null) previewConfig=Config.load(this);
+        ((SettingsPreview)findViewById(R.id.settingsPreview)).update(previewConfig,page);
         android.widget.ScrollView scroll=findViewById(R.id.settingsScroll);
         scroll.scrollTo(0,0);
         ArrayList<View> buttons=findViewById(groups[index]).getFocusables(View.FOCUS_FORWARD);
@@ -324,6 +353,10 @@ public final class LauncherSettingsActivity extends Activity {
                 return true;
             }
         }
+        int direction=event.getKeyCode();
+        if (event.getAction()==android.view.KeyEvent.ACTION_DOWN && getCurrentFocus()!=null
+                && (direction==android.view.KeyEvent.KEYCODE_DPAD_UP || direction==android.view.KeyEvent.KEYCODE_DPAD_DOWN)
+                && moveWithinSection(getCurrentFocus(),direction==android.view.KeyEvent.KEYCODE_DPAD_DOWN)) return true;
         return super.dispatchKeyEvent(event);
     }
 
@@ -443,7 +476,10 @@ public final class LauncherSettingsActivity extends Activity {
     }
 
     private void refresh() {
-        if (hints!=null) ((SettingsPreview)findViewById(R.id.settingsPreview)).update(Config.load(this),page);
+        if (hints!=null) {
+            previewConfig=Config.load(this);
+            ((SettingsPreview)findViewById(R.id.settingsPreview)).update(previewConfig,page);
+        }
         for (int i = 0; i < columnChoices.length; i++) {
             columnChoices[i].setSelected(columns == i + 4);
         }

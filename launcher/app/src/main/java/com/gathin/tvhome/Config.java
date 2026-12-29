@@ -756,7 +756,14 @@ final class Config {
             }
         }
         library = true;
-        libraryButton = true;
+        // Keep a route to the library if Down has been reassigned.
+        libraryButton = libraryButton || choices.getInt("key.down",5)!=5;
+        if ("MTCMSD6683EU_KIVI".equals(android.os.Build.PRODUCT)) {
+            libraryExcludedApps.add("mediatek.factorymenu.ui");
+            libraryExcludedApps.add("com.mstar.android.tv.disclaimercustomization");
+            libraryExcludedApps.add("com.mediatek.tv.service");
+            libraryExcludedApps.add("com.airoha.android.bluetoothlegatt");
+        }
         showLibraryPill = false;
         openOnStartChoice = true;
         singleRow = dockRow && rowsBelow == 0;

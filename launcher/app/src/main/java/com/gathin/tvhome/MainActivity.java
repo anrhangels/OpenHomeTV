@@ -219,6 +219,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (!down) controls.run(controls.binding(6));
             return true;
         }
+        if (code==20 && adapter.appCount()==0 && appLibraryEnabled && controls.binding(4)==5) {
+            if (!down) onLibraryRequested();
+            return true;
+        }
         if (code==20 && grid.hasFocus() && (singleRow || focusedTilePosition()+COLUMNS>=adapter.appCount())) {
             if (!down) controls.run(controls.binding(4));
             return true;
@@ -2109,7 +2113,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 btnVpn.requestFocus();
                 return;
             }
-            libraryFocusPending = true;
+            libraryFocusPending = adapter.isLibraryAt(adapter.appCount());
             grid.post(() -> {
                 if (libraryFocusPending && appLibrary == null && hasWindowFocus() && !isFinishing()) focusLibrary();
             });
@@ -2946,7 +2950,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private void focusLibrary() {
         cancelPendingFocusScroll();
         int position = adapter.appCount();
-        if (!adapter.isLibraryAt(position)) return;
+        if (!adapter.isLibraryAt(position)) { libraryFocusPending=false; return; }
         RecyclerView.ViewHolder holder = grid.findViewHolderForAdapterPosition(position);
         if (holder != null) {
             View button = holder.itemView.findViewById(R.id.btnLibrary);

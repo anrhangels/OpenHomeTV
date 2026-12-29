@@ -528,8 +528,8 @@ final class AppLibraryDialog {
             TextView name = text("", 15, Color.WHITE);
             name.setId(R.id.title);
             name.setGravity(Gravity.CENTER);
-            name.setSingleLine(true);
-            name.setMarqueeRepeatLimit(1);
+            name.setMaxLines(2);
+            name.setIncludeFontPadding(false);
             LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(-1, dp(44));
             nameParams.topMargin = dp(1);
             content.addView(name, nameParams);
@@ -553,7 +553,7 @@ final class AppLibraryDialog {
             name.setText(label(app));
             TextView letter=holder.itemView.findViewWithTag("initial");
             letter.setText(position==0 || !initial(position-1).equals(initial(position)) ? initial(position) : "");
-            name.setEllipsize(TextUtils.TruncateAt.MARQUEE);
+            name.setEllipsize(TextUtils.TruncateAt.END);
             TextView status = holder.itemView.findViewById(R.id.status);
             boolean home = onHome.test(pkg);
             boolean recent = !selectionMode && LibraryApps.recent(installTimes.getOrDefault(pkg, 0L), catalogTime);

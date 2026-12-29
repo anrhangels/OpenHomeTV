@@ -24,15 +24,19 @@ public final class SettingsPreview extends View {
     }
     void update(Config value,int page) {
         if (config==null) {
+            android.os.AsyncTask.THREAD_POOL_EXECUTOR.execute(() -> {
+            android.graphics.drawable.Drawable[] loaded=new android.graphics.drawable.Drawable[icons.length];
             android.content.pm.PackageManager pm=getContext().getPackageManager();
             android.content.Intent intent=new android.content.Intent(android.content.Intent.ACTION_MAIN)
                     .addCategory(android.content.Intent.CATEGORY_LEANBACK_LAUNCHER);
             int i=0;
             for (android.content.pm.ResolveInfo app:pm.queryIntentActivities(intent,0)) {
                 if (app.activityInfo.packageName.equals(getContext().getPackageName())) continue;
-                icons[i++]=app.loadIcon(pm);
+                try { loaded[i]=app.loadIcon(pm); i++; } catch (RuntimeException unavailable) { continue; }
                 if (i==icons.length) break;
             }
+            post(() -> { System.arraycopy(loaded,0,icons,0,icons.length); invalidate(); });
+            });
         }
         config=value;
         updateExample=page==5;
@@ -44,14 +48,17 @@ public final class SettingsPreview extends View {
         if(!path.equals(wallpaperPath)) {
             wallpaperPath=path; wallpaper=null;
             if(file!=null) {
+                android.os.AsyncTask.THREAD_POOL_EXECUTOR.execute(() -> {
                 BitmapFactory.Options o=new BitmapFactory.Options(); o.inJustDecodeBounds=true;
                 BitmapFactory.decodeFile(path,o);
                 if(o.outWidth>0 && o.outHeight>0) {
                     o.inSampleSize=1;
                     while(o.outWidth/o.inSampleSize>512 || o.outHeight/o.inSampleSize>288) o.inSampleSize*=2;
                     o.inJustDecodeBounds=false; o.inPreferredConfig=Bitmap.Config.RGB_565;
-                    wallpaper=BitmapFactory.decodeFile(path,o);
+                    Bitmap result=BitmapFactory.decodeFile(path,o);
+                    post(() -> { if(path.equals(wallpaperPath)) { wallpaper=result; invalidate(); } });
                 }
+                });
             }
         }
         invalidate();
@@ -97,7 +104,7 @@ public final class SettingsPreview extends View {
                 paint.setShader(glass);
                 rect.set(9,96,231,137);canvas.drawRoundRect(rect,10,10,paint);paint.setShader(null);
             } else box(canvas,9,96,231,137,10,(opacity<<24)|0x141416);
-            int columns=config.columns;
+            int columns=Math.min(icons.length,config.columns);
             float gap=5, width=(212-(columns-1)*gap)/columns;
             for(int i=0;i<columns;i++) {
                 float x=14+i*(width+gap);
