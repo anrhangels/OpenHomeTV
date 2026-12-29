@@ -149,7 +149,7 @@ final class HomeControls {
                 names.put(pkg,prefs.getString("name."+pkg,Cards.cleanLabel(app.loadLabel(pm).toString(),pkg)));
             } catch (PackageManager.NameNotFoundException ignored) {}
         }
-        panel.width = 400;
+        panel.width = Math.min(448, home.getResources().getConfiguration().screenWidthDp - 48);
         panel.body.setPadding(panel.dp(14),panel.dp(6),panel.dp(14),panel.dp(8));
         panel.gravity=Gravity.END|Gravity.CENTER_VERTICAL;
         android.media.AudioManager audio=home.getSystemService(android.media.AudioManager.class);
@@ -194,7 +194,8 @@ final class HomeControls {
             panel.body.removeView(tile);
             tile.setGravity(Gravity.CENTER);
             tile.setTextSize(14);
-            tile.setMaxLines(2);
+            tile.setMaxLines(1);
+            tile.setAutoSizeTextTypeUniformWithConfiguration(12,14,1,android.util.TypedValue.COMPLEX_UNIT_SP);
             tile.setEllipsize(android.text.TextUtils.TruncateAt.END);
             boolean app=id.startsWith("app.");
             android.graphics.drawable.Drawable icon;
@@ -216,7 +217,7 @@ final class HomeControls {
                 tile.setTextColor(color);
                 if (!app) tile.getCompoundDrawablesRelative()[0].setTint(color);
             });
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(panel.dp(178),panel.dp(57));
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(panel.dp((panel.width-44)/2),panel.dp(57));
             lp.setMargins(panel.dp(4),panel.dp(4),panel.dp(4),panel.dp(4));
             row.addView(tile,lp);
         }
