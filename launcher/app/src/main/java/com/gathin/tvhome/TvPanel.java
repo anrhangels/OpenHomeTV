@@ -13,6 +13,16 @@ import java.util.ArrayList;
 final class TvPanel {
     final Activity owner;
     final Dialog dialog;
+    private Runnable close;
+
+
+    void dismiss() { close.run(); }
+
+    void attach(MainActivity home, View content, FrameLayout.LayoutParams lp) {
+        close=home::closeOverlay;
+        home.presentOverlay(content,lp,null);
+        if (!rows.isEmpty()) rows.get(0).requestFocus();
+    }
     final LinearLayout body;
     final ArrayList<TextView> rows = new ArrayList<>();
     final boolean ru;
@@ -20,13 +30,21 @@ final class TvPanel {
     int gravity = Gravity.CENTER;
 
     TvPanel(Activity owner, String title) {
+        this(owner,title,false);
+    }
+
+    TvPanel(Activity owner, String title, boolean embedded) {
+
         this.owner = owner;
         ru = russian(owner);
-        dialog = new Dialog(owner, android.R.style.Theme_Material_Dialog_NoActionBar);
-        Window window = dialog.getWindow();
-        window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        window.setDimAmount(.32f);
-        window.setWindowAnimations(0);
+        dialog = embedded ? null : new Dialog(owner, android.R.style.Theme_Material_Dialog_NoActionBar);
+        if (!embedded) {
+            close=dialog::dismiss;
+            Window window = dialog.getWindow();
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            window.setDimAmount(.32f);
+            window.setWindowAnimations(0);
+        }
         ScrollView scroll = new ScrollView(owner);
         scroll.setVerticalScrollBarEnabled(false);
         scroll.setBackground(shape(0xf0101419, 24, 0x36ffffff));
@@ -34,7 +52,7 @@ final class TvPanel {
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(dp(18), dp(16), dp(18), dp(16));
         scroll.addView(body);
-        dialog.setContentView(scroll);
+        if (!embedded) dialog.setContentView(scroll);
         if (!title.isEmpty()) text(title, 23, Color.WHITE);
     }
 
@@ -73,7 +91,7 @@ final class TvPanel {
             view.setTextColor(focused ? 0xff101419 : Color.WHITE);
         });
         view.setOnClickListener(v -> {
-            dialog.dismiss();
+            dismiss();
             action.run();
         });
         return view;
@@ -83,12 +101,12 @@ final class TvPanel {
         if (owner.isFinishing() || owner.isDestroyed()) return;
         Window window = dialog.getWindow();
         window.setGravity(gravity);
-        dialog.show();
         int max = owner.getResources().getDisplayMetrics().heightPixels - dp(64);
         View content = (View) body.getParent();
         content.measure(View.MeasureSpec.makeMeasureSpec(dp(width), View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
         window.setLayout(dp(width), Math.min(max, content.getMeasuredHeight()));
+        dialog.show();
         if (!rows.isEmpty()) rows.get(Math.min(rows.size()-1, Math.max(0, focus))).requestFocus();
     }
 }

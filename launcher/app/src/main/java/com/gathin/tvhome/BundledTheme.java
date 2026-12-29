@@ -6,7 +6,7 @@ import java.io.*;
 
 /** Keep the bundled fallback separate from ThemeProvider's user-writable external folder. */
 final class BundledTheme {
-    static final String FIRST = "06-alpine-waterscape.jpg";
+    static final String FIRST = "hd-06-alpine-waterscape.jpg";
     private static final String ROOT = "ambient-glass";
     private BundledTheme() {}
 
@@ -16,7 +16,7 @@ final class BundledTheme {
                 || new File(external, Config.WALLPAPER_NAME).isFile()
                 || new File(external, "wallpapers").isDirectory()
                 || new File(external, "theme_revision").exists())) return external;
-        File root = new File(context.getFilesDir(), ROOT + "-v1");
+        File root = new File(context.getFilesDir(), ROOT + "-v3");
         File config = new File(root, Config.FILE_NAME);
         if (config.isFile()) return root;
         try {

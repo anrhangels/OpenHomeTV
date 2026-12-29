@@ -1,6 +1,5 @@
 package com.gathin.tvhome;
 
-import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Intent;
@@ -9,7 +8,6 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Color;
 import android.graphics.Rect;
-import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
@@ -19,17 +17,14 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.PopupWindow;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.dynamicanimation.animation.FloatPropertyCompat;
-import androidx.dynamicanimation.animation.SpringAnimation;
 import androidx.dynamicanimation.animation.SpringForce;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -68,13 +63,17 @@ final class AppLibraryDialog {
 
     private final Handler main = new Handler(Looper.getMainLooper());
     /** Icons loaded for this opening, dropped with it. */
+    // Never share live drawables between views or retain an Activity in this cache.
+    private static final android.util.LruCache<String, Drawable.ConstantState> ICONS =
+            new android.util.LruCache<>(24);
+    private final Map<String,String> iconKeys = new HashMap<>();
     private final Map<String, Drawable> icons = new HashMap<>();
     private final Set<String> iconsLoading = new HashSet<>();
     private final Runnable dismissed;
     private boolean closed;
     /** Only the latest load fills the catalogue, and it shows the popup if an opening is waiting. */
     private final LibraryLoads loads = new LibraryLoads();
-    private final Activity activity;
+    private final MainActivity activity;
     private final Predicate<String> onHome;
     private final Runnable changed;
     private final LinearLayout panel;
@@ -86,47 +85,27 @@ final class AppLibraryDialog {
     private final boolean rtl;
     private TextView instructions;
     private int totalApps;
-    final PopupWindow popup;
     private final float density;
     private List<ResolveInfo> apps = new ArrayList<>();
     private String selectedPackage;
     private int selectedPosition;
-    private int selectedOffset;
     private final Map<String, Long> installTimes = new HashMap<>();
     private final Map<String, String> labels = new HashMap<>();
     private long catalogTime;
-    private PopupWindow actionPopup;
+    private FrameLayout actionPopup;
     private RecyclerView catalog;
     private FrameLayout shelf;
-    private GlassView highlight;
-    private SpringAnimation spring;
-    private float scrollOffset;
-    private boolean highlightShown;
-    private final int catalogWidth;
 
     private void stopHighlight() {
-        if (spring != null) spring.cancel();
+
         if (catalog != null) catalog.stopScroll();
         catalog = null;
-        highlightShown = false;
     }
 
-    private void highlight(View card, boolean animate) {
-        if (highlight == null || card.getParent() == null) return;
-        Rect rect = new Rect(0, 0, card.getWidth(), card.getHeight());
-        shelf.offsetDescendantRectToMyCoords(card, rect);
-        ViewGroup.LayoutParams lp = highlight.getLayoutParams();
-        lp.width = rect.width() + dp(12);
-        lp.height = rect.height() + dp(12);
-        highlight.setLayoutParams(lp);
-        highlight.setTranslationY(rect.top - dp(6));
-        float x = rect.left - dp(6) + scrollOffset;
-        if (!highlightShown || !animate || !animations) {
-            spring.cancel();
-            highlight.setTranslationX(x - scrollOffset);
-        } else spring.animateToFinalPosition(x);
-        highlightShown = true;
-        highlight.setAlpha(1f);
+    private String initial(int index) {
+        String value=label(apps.get(index)).trim();
+        if (value.isEmpty() || !Character.isLetter(value.codePointAt(0))) return "#";
+        return value.substring(0,Character.charCount(value.codePointAt(0))).toUpperCase(java.util.Locale.getDefault());
     }
 
     private GradientDrawable surface(int color, int radius) {
@@ -137,17 +116,12 @@ final class AppLibraryDialog {
         return bg;
     }
 
-    private void resize(int width, int height) {
-        popup.setWidth(width);
-        popup.setHeight(height);
-        if (popup.isShowing()) popup.update(width, height);
-    }
 
     /** library_excluded_apps (config.xml), never offered in the catalogue; empty by default, so existing
      *  setups are unaffected. See LibraryApps.excludedFromCatalog(). */
     private final Set<String> excludedApps;
 
-    AppLibraryDialog(Activity activity, boolean animations, boolean reducedMotion, boolean selectionMode, boolean okOpens, Predicate<String> onHome, Runnable changed, Runnable dismissed, Set<String> excludedApps) {
+    AppLibraryDialog(MainActivity activity, boolean animations, boolean reducedMotion, boolean selectionMode, boolean okOpens, Predicate<String> onHome, Runnable changed, Runnable dismissed, Set<String> excludedApps) {
         this.activity = activity;
         this.animations = animations;
         this.rtl = activity.getResources().getBoolean(R.bool.rtl_app_grid);
@@ -163,36 +137,21 @@ final class AppLibraryDialog {
         panel.setLayoutDirection(rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setPadding(dp(42), dp(19), dp(42), dp(16));
-        GradientDrawable background = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0xff19191a,0xff0b0b0c});
-        float corner=dp(28);
-        background.setCornerRadii(new float[]{corner,corner,corner,corner,0,0,0,0});
-        panel.setBackground(background);
-        View decor = activity.getWindow().getDecorView();
-        catalogWidth = decor.getWidth();
-        int width = catalogWidth;
-        int height = dp(264);
-        popup = new PopupWindow(panel, width, height, true);
-        popup.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        popup.setOutsideTouchable(true);
-        popup.setAnimationStyle(0);
-        popup.setOnDismissListener(() -> {
-            closed = true;
-            dismissActions();
-            stopHighlight();
-            icons.clear();
-            dismissed.run();
-        });
+        panel.setBackground(Frost.background(activity));
+    }
+
+    private void finish() {
+        if (closed) return;
+        closed=true;
+        dismissActions();
+        stopHighlight();
+        icons.clear();
+        dismissed.run();
     }
 
     void close() {
-        dismissActions();
-        if (popup.isShowing()) {
-            popup.dismiss();
-        } else if (!closed) {
-            closed = true;   // still loading: it never shows
-            dismissed.run();
-        }
+        if (panel.getParent()!=null && !closed) activity.closeOverlay();
+        else finish();
     }
 
     void show() {
@@ -200,19 +159,8 @@ final class AppLibraryDialog {
     }
 
     private void reveal() {
-        popup.showAtLocation(activity.getWindow().getDecorView(), Gravity.BOTTOM, 0, 0);
-        View container = panel.getRootView();
-        if (container.getLayoutParams() instanceof WindowManager.LayoutParams) {
-            WindowManager.LayoutParams params = (WindowManager.LayoutParams) container.getLayoutParams();
-            params.flags |= WindowManager.LayoutParams.FLAG_DIM_BEHIND;
-            params.dimAmount = 0.25f;
-            activity.getWindowManager().updateViewLayout(container, params);
-        }
-        if (animations && !reducedMotion && android.animation.ValueAnimator.areAnimatorsEnabled()) {
-            panel.setTranslationY(dp(264));
-            panel.animate().translationY(0).setDuration(245)
-                    .setInterpolator(new android.view.animation.PathInterpolator(.22f,.75f,.2f,1f)).start();
-        }
+        activity.presentOverlay(panel,new FrameLayout.LayoutParams(-1,-1),this::finish);
+        if (catalog!=null) Frost.enter(catalog,animations && !reducedMotion);
     }
 
     /** Called by the activity's existing package receiver; an uninstall cannot leave a stale action. */
@@ -245,6 +193,7 @@ final class AppLibraryDialog {
                 }
             }
             Map<String, String> names = new HashMap<>();
+            Map<String,String> keys = new HashMap<>();
             Map<String, Long> installed = new HashMap<>();
             for (Map.Entry<String, ResolveInfo> entry : unique.entrySet()) {
                 String pkg = entry.getKey();
@@ -256,6 +205,7 @@ final class AppLibraryDialog {
                 } catch (PackageManager.NameNotFoundException | RuntimeException unavailable) {
                     installed.put(pkg, 0L);
                 }
+                if (updated!=0) keys.put(pkg,pkg+":"+updated+":"+entry.getValue().activityInfo.name);
                 Known known = KNOWN.get(pkg);
                 if (known == null || known.updated != updated) {
                     known = new Known(updated, loadLabel(pm, entry.getValue()));
@@ -268,6 +218,9 @@ final class AppLibraryDialog {
                 if (closed || !loads.isLatest(load)) return;
                 tvPackages.clear();
                 tvPackages.addAll(tv);
+                iconKeys.clear();
+                iconKeys.putAll(keys);
+                icons.clear();
                 installTimes.clear();
                 installTimes.putAll(installed);
                 labels.clear();
@@ -281,20 +234,14 @@ final class AppLibraryDialog {
     private void fill(List<ResolveInfo> catalogue) {
         totalApps = catalogue.size();
         apps = catalogue;
-        Map<String, Boolean> home = new HashMap<>();
-        for (ResolveInfo app : apps) {
-            String pkg = app.activityInfo.packageName;
-            home.put(pkg, onHome.test(pkg));
+        for (ResolveInfo app:apps) {
+            String pkg=app.activityInfo.packageName;
+            labels.put(pkg,activity.getSharedPreferences(Config.SETTINGS_NAME,0).getString("name."+pkg,label(app)));
         }
         catalogTime = System.currentTimeMillis();
         Collator collator = Collator.getInstance();
         apps.sort((a, b) -> {
             String pa = a.activityInfo.packageName, pb = b.activityInfo.packageName;
-            if (selectionMode) return LibraryApps.compareCatalog(home.get(pa), label(a), pa,
-                    home.get(pb), label(b), pb, collator);
-            int priority = LibraryApps.comparePriority(home.get(pa), installTimes.get(pa),
-                    home.get(pb), installTimes.get(pb), catalogTime);
-            if (priority != 0) return priority;
             int byLabel = collator.compare(label(a), label(b));
             return byLabel != 0 ? byLabel : pa.compareTo(pb);
         });
@@ -321,6 +268,13 @@ final class AppLibraryDialog {
         String pkg = app.activityInfo.packageName;
         icon.setTag(pkg);
         Drawable cached = icons.get(pkg);
+        String key = iconKeys.get(pkg);
+        if (key!=null) key += ":" + activity.getResources().getConfiguration().hashCode();
+        final String cacheKey = key;
+        if (cached==null && key!=null) {
+            Drawable.ConstantState state=ICONS.get(key);
+            if (state!=null) cached=state.newDrawable(activity.getResources()).mutate();
+        }
         icon.setImageDrawable(cached);
         if (cached != null || !iconsLoading.add(pkg)) return;
         PackageManager pm = activity.getPackageManager();
@@ -333,6 +287,8 @@ final class AppLibraryDialog {
                 iconsLoading.remove(pkg);
                 if (closed) return;
                 Drawable shown = result != null ? result : activity.getDrawable(R.drawable.ic_apps);
+                if (cacheKey!=null && result!=null && result.getConstantState()!=null)
+                    ICONS.put(cacheKey,result.getConstantState());
                 icons.put(pkg, shown);
                 // The view may show another app by now; a view bound to it later takes it from the cache.
                 if (pkg.equals(icon.getTag())) icon.setImageDrawable(shown);
@@ -357,7 +313,6 @@ final class AppLibraryDialog {
 
     private void showCatalog() {
         stopHighlight();
-        resize(catalogWidth, dp(264));
         panel.removeAllViews();
         LinearLayout header = new LinearLayout(activity);
         header.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
@@ -399,59 +354,42 @@ final class AppLibraryDialog {
         RecyclerView list = new RecyclerView(activity);
         list.setLayoutDirection(rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         catalog = list;
-        list.setLayoutManager(new LinearLayoutManager(activity, RecyclerView.HORIZONTAL, false) {
-            @Override protected boolean isLayoutRTL() { return rtl; }
-        });
+        list.setLayoutManager(new androidx.recyclerview.widget.GridLayoutManager(activity,4));
         list.setItemAnimator(null);
         list.setOverScrollMode(View.OVER_SCROLL_NEVER);
         list.setClipToPadding(false);
         list.setPadding(dp(10), dp(8), dp(10), dp(8));
         list.setAdapter(new Catalog());
         shelf.addView(list, new FrameLayout.LayoutParams(-1, -1));
-        highlight = new GlassView(activity, null);
-        highlight.setRadius(dp(20));
-        highlight.setAlpha(0f);
-        highlight.setFocusable(false);
-        highlight.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        shelf.addView(highlight, new FrameLayout.LayoutParams(dp(144), dp(142)));
-        scrollOffset = 0;
-        spring = new SpringAnimation(highlight, new FloatPropertyCompat<View>("libraryScrollX") {
-            @Override public float getValue(View view) { return view.getTranslationX() + scrollOffset; }
-            @Override public void setValue(View view, float value) { view.setTranslationX(value - scrollOffset); }
-        });
-        if (reducedMotion) Motion.reduce(spring);
-        else spring.setSpring(new SpringForce().setStiffness(540f).setDampingRatio(1f));
-        list.addOnScrollListener(new RecyclerView.OnScrollListener() {
-            @Override public void onScrolled(@NonNull RecyclerView rv, int dx, int dy) {
-                scrollOffset += dx;
-                highlight.setTranslationX(highlight.getTranslationX() - dx);
-            }
-        });
         panel.addView(shelf, new LinearLayout.LayoutParams(-1, 0, 1));
         panel.addView(instructions, new LinearLayout.LayoutParams(-1, dp(26)));
         int position = Math.min(selectedPosition, apps.size() - 1);
         for (int i = 0; i < apps.size(); i++) {
             if (apps.get(i).activityInfo.packageName.equals(selectedPackage)) { position = i; break; }
         }
-        ((LinearLayoutManager) list.getLayoutManager()).scrollToPositionWithOffset(position, selectedOffset);
+        ((LinearLayoutManager) list.getLayoutManager()).scrollToPosition(position);
         final int target = position;
         list.post(() -> {
-            if (catalog != list || !popup.isShowing()) return;
+            if (catalog != list || closed || !panel.isAttachedToWindow()) return;
             RecyclerView.ViewHolder holder = list.findViewHolderForAdapterPosition(target);
             if (holder != null) holder.itemView.requestFocus();
         });
     }
 
-    private void dismissActions() {
-        PopupWindow menu = actionPopup;
-        actionPopup = null;
-        if (menu != null) menu.dismiss();
+    boolean dismissActions() {
+        if (actionPopup==null) return false;
+        ((ViewGroup)actionPopup.getParent()).removeView(actionPopup);
+        actionPopup=null;
+        panel.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+        panel.setDescendantFocusability(ViewGroup.FOCUS_BEFORE_DESCENDANTS);
+        restoreCardFocus();
+        return true;
     }
 
     private void restoreCardFocus() {
-        if (catalog == null || !popup.isShowing()) return;
+        if (catalog == null || closed || !panel.isAttachedToWindow()) return;
         catalog.post(() -> {
-            if (catalog == null || !popup.isShowing() || actionPopup != null) return;
+            if (catalog == null || closed || !panel.isAttachedToWindow() || actionPopup != null) return;
             RecyclerView.ViewHolder holder = catalog.findViewHolderForAdapterPosition(selectedPosition);
             if (holder != null) holder.itemView.requestFocus();
         });
@@ -462,55 +400,9 @@ final class AppLibraryDialog {
             Toast.makeText(activity, R.string.library_save_failed, Toast.LENGTH_LONG).show();
             return;
         }
-        if (selectionMode) {
-            updateSelectionFocus(app, add);
-            changed.run();
-            fill(new ArrayList<>(apps));
-            return;
-        }
-        selectedOffset = 0;
-        if (add && catalog != null) {
-            RecyclerView.ViewHolder holder = catalog.findViewHolderForAdapterPosition(selectedPosition);
-            if (holder != null) {
-                View card = holder.itemView;
-                RecyclerView.LayoutParams params = (RecyclerView.LayoutParams) card.getLayoutParams();
-                selectedOffset = rtl
-                        ? catalog.getWidth() - catalog.getPaddingRight()
-                            - catalog.getLayoutManager().getDecoratedRight(card) - params.rightMargin
-                        : catalog.getLayoutManager().getDecoratedLeft(card)
-                            - params.leftMargin - catalog.getPaddingLeft();
-            }
-            // Advance through missing shortcuts instead of following the newly checked app
-            // into the Home group. Preserve its screen slot when the catalogue is rebuilt.
-            int next = LibraryApps.nextFocus(selectedPosition, apps.size(),
-                    index -> !onHome.test(apps.get(index).activityInfo.packageName));
-            if (next >= 0) {
-                selectedPackage = apps.get(next).activityInfo.packageName;
-                selectedPosition = next;
-            }
-        }
-        dismissActions();
+        selectedPackage=app.activityInfo.packageName;
         changed.run();
-        refresh();
-    }
-
-    private void updateSelectionFocus(ResolveInfo app, boolean add) {
-        int position = apps.indexOf(app);
-        int next = add ? -1 : LibraryApps.nextAfterRemoval(position, apps.size());
-        selectedOffset = 0;
-        if (!add && catalog != null) {
-            RecyclerView.ViewHolder holder = catalog.findViewHolderForAdapterPosition(position);
-            if (holder != null) {
-                View card = holder.itemView;
-                RecyclerView.LayoutParams params = (RecyclerView.LayoutParams) card.getLayoutParams();
-                selectedOffset = rtl
-                        ? catalog.getWidth() - catalog.getPaddingRight()
-                            - catalog.getLayoutManager().getDecoratedRight(card) - params.rightMargin
-                        : catalog.getLayoutManager().getDecoratedLeft(card)
-                            - params.leftMargin - catalog.getPaddingLeft();
-            }
-        }
-        selectedPackage = next >= 0 ? apps.get(next).activityInfo.packageName : app.activityInfo.packageName;
+        fill(new ArrayList<>(apps));
     }
 
     private void open(ResolveInfo app) {
@@ -530,26 +422,16 @@ final class AppLibraryDialog {
         dismissActions();
         selectedPackage = app.activityInfo.packageName;
         String pkg = selectedPackage;
-        if (spring != null) spring.cancel();
+
         View menuPanel = activity.getLayoutInflater().inflate(R.layout.popup_inputs, panel, false);
         LinearLayout rows = menuPanel.findViewById(R.id.rows);
-        PopupWindow menu = new PopupWindow(menuPanel, dp(220), ViewGroup.LayoutParams.WRAP_CONTENT, true);
-        actionPopup = menu;
-        menu.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        menu.setOutsideTouchable(true);
-        menu.setAnimationStyle(0);
-        menu.setElevation(0f);
-        menu.setOnDismissListener(() -> {
-            if (actionPopup == menu) actionPopup = null;
-            restoreCardFocus();
-        });
         addAction(rows, R.string.library_open, () -> open(app));
         boolean home = onHome.test(pkg);
         addAction(rows, home ? R.string.library_remove_shortcut : R.string.library_add_home,
                 () -> changeHome(app, !home));
-        if (activity instanceof MainActivity) addAction(rows,R.string.open_tile, () -> {
+        addAction(rows,R.string.open_tile, () -> {
             close();
-            ((MainActivity)activity).controls.customize(pkg,label(app));
+            activity.controls.customize(pkg,label(app));
         });
         Intent info = SystemSettings.appInfo(activity, pkg);
         if (info != null) addAction(rows, R.string.library_app_info, () -> {
@@ -567,7 +449,6 @@ final class AppLibraryDialog {
             title.setEllipsize(TextUtils.TruncateAt.END);
         }
         menuWidth = Math.min(menuWidth, panel.getWidth() - dp(24));
-        menu.setWidth(menuWidth);
         menuPanel.measure(View.MeasureSpec.makeMeasureSpec(menuWidth, View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED);
         int[] location = new int[2];
         anchor.getLocationOnScreen(location);
@@ -577,13 +458,17 @@ final class AppLibraryDialog {
                 panelLocation[0] + panel.getWidth(), panelLocation[1] + panel.getHeight());
         int x = Math.max(screen.left + dp(12), Math.min(location[0] + anchor.getWidth() - dp(12), screen.right - menuWidth - dp(12)));
         int y = Math.max(screen.top + dp(12), Math.min(location[1] + dp(8), screen.bottom - menuPanel.getMeasuredHeight() - dp(12)));
-        menuPanel.setAlpha(0f);
-        menuPanel.setPivotY(0f);
-        menuPanel.setScaleY(0.92f);
-        menuPanel.setTranslationY(-dp(8));
-        menu.showAtLocation(activity.getWindow().getDecorView(), Gravity.TOP | Gravity.START, x, y);
-        menuPanel.animate().alpha(1f).scaleY(1f).translationY(0f).setDuration(reducedMotion ? Motion.REDUCED_MS : 220)
-                .setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f)).start();
+        FrameLayout host=(FrameLayout)panel.getParent();
+        actionPopup=new FrameLayout(activity);
+        actionPopup.setOnClickListener(v -> dismissActions());
+        actionPopup.setFocusable(false);
+        FrameLayout.LayoutParams placement=new FrameLayout.LayoutParams(menuWidth,-2,Gravity.TOP|Gravity.LEFT);
+        placement.leftMargin=x-screen.left;
+        placement.topMargin=y-screen.top;
+        actionPopup.addView(menuPanel,placement);
+        panel.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        panel.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        host.addView(actionPopup,new FrameLayout.LayoutParams(-1,-1));
         rows.getChildAt(0).requestFocus();
     }
 
@@ -594,7 +479,7 @@ final class AppLibraryDialog {
         row.findViewById(R.id.icon).setVisibility(View.GONE);
         row.findViewById(R.id.dot).setVisibility(View.GONE);
         row.findViewById(R.id.status).setVisibility(View.GONE);
-        row.setOnClickListener(v -> action.run());
+        row.setOnClickListener(v -> { dismissActions(); action.run(); });
         rows.addView(row);
         row.setOnKeyListener((v, key, event) -> {
             int index = rows.indexOfChild(v);
@@ -622,8 +507,8 @@ final class AppLibraryDialog {
     private final class Catalog extends RecyclerView.Adapter<Row> {
         @NonNull @Override public Row onCreateViewHolder(@NonNull ViewGroup parent, int type) {
             FrameLayout row = new FrameLayout(activity);
-            RecyclerView.LayoutParams params = new RecyclerView.LayoutParams((catalogWidth-dp(104))/5-dp(12), dp(130));
-            params.setMargins(dp(6), dp(2), dp(6), dp(2));
+            RecyclerView.LayoutParams params = new RecyclerView.LayoutParams(-1, dp(153));
+            params.setMargins(dp(7), dp(9), dp(7), dp(9));
             row.setLayoutParams(params);
             row.setPadding(dp(8), dp(13), dp(8), dp(4));
             row.setFocusableInTouchMode(true);
@@ -632,6 +517,10 @@ final class AppLibraryDialog {
             content.setOrientation(LinearLayout.VERTICAL);
             content.setGravity(Gravity.CENTER_HORIZONTAL);
             row.addView(content, new FrameLayout.LayoutParams(-1, -1));
+            TextView letter=text("",17,0xffeeeeee);
+            letter.setTag("initial");
+            letter.setPadding(dp(7),0,0,0);
+            content.addView(letter,new LinearLayout.LayoutParams(-1,dp(24)));
             ImageView icon = new ImageView(activity);
             icon.setId(R.id.icon);
             icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -640,7 +529,7 @@ final class AppLibraryDialog {
             name.setId(R.id.title);
             name.setGravity(Gravity.CENTER);
             name.setSingleLine(true);
-            name.setMarqueeRepeatLimit(-1);
+            name.setMarqueeRepeatLimit(1);
             LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(-1, dp(44));
             nameParams.topMargin = dp(1);
             content.addView(name, nameParams);
@@ -661,14 +550,16 @@ final class AppLibraryDialog {
             String pkg = app.activityInfo.packageName;
             bindIcon(holder.itemView.findViewById(R.id.icon), app);
             TextView name = holder.itemView.findViewById(R.id.title);
-            name.setText(activity.getSharedPreferences(Config.SETTINGS_NAME,0).getString("name."+pkg,label(app)));
+            name.setText(label(app));
+            TextView letter=holder.itemView.findViewWithTag("initial");
+            letter.setText(position==0 || !initial(position-1).equals(initial(position)) ? initial(position) : "");
             name.setEllipsize(TextUtils.TruncateAt.MARQUEE);
             TextView status = holder.itemView.findViewById(R.id.status);
             boolean home = onHome.test(pkg);
             boolean recent = !selectionMode && LibraryApps.recent(installTimes.getOrDefault(pkg, 0L), catalogTime);
             status.setText(home ? R.string.library_on_home : recent ? R.string.library_recent : R.string.library_add_home);
             status.setVisibility(View.GONE);
-            holder.itemView.setBackground(surface(0x0dffffff,18));
+            holder.itemView.setBackground(surface(0x20ffffff,22));
             View check = holder.itemView.findViewById(R.id.dot);
             check.getLayoutParams().width = dp(home ? 15 : 8);
             check.getLayoutParams().height = dp(home ? 15 : 8);
@@ -683,21 +574,17 @@ final class AppLibraryDialog {
             holder.itemView.setOnLongClickListener(selectionMode ? null : v -> { showActions(app, v); return true; });
             holder.itemView.setOnFocusChangeListener((v, focused) -> {
                 name.setSelected(focused);
+                GradientDrawable face=surface(focused ? 0x55ffffff : 0x20ffffff,22);
+                if (focused) face.setStroke(dp(2),Color.WHITE);
+                v.setBackground(face);
                 if (focused) {
                     selectedPackage = pkg;
                     instructions.setText(hint(onHome.test(pkg)));
-                    v.post(() -> { if (v.hasFocus() && catalog != null) highlight(v, true); });
                     int index = holder.getBindingAdapterPosition();
                     if (index != RecyclerView.NO_POSITION) selectedPosition = index;
                 }
             });
-            holder.itemView.setOnKeyListener((v, key, event) -> {
-                int index = holder.getBindingAdapterPosition();
-                return event.getAction() == KeyEvent.ACTION_DOWN && (key == KeyEvent.KEYCODE_DPAD_UP
-                        || key == KeyEvent.KEYCODE_DPAD_DOWN
-                        || (rtl ? key == KeyEvent.KEYCODE_DPAD_RIGHT : key == KeyEvent.KEYCODE_DPAD_LEFT) && index == 0
-                        || (rtl ? key == KeyEvent.KEYCODE_DPAD_LEFT : key == KeyEvent.KEYCODE_DPAD_RIGHT) && index == apps.size() - 1);
-            });
+
         }
         @Override public int getItemCount() { return apps.size(); }
     }

@@ -19,8 +19,8 @@ android {
         minSdk 26
         targetSdk 34
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
-        versionCode 18
-        versionName '1.0.0'
+        versionCode 19
+        versionName '1.1.0'
         // BOOT_LISTING=1 (build-and-install): builds BootListing enabled, for Hisense's Launch Management (#3304).
         manifestPlaceholders = [
             bootListing: providers.gradleProperty('bootListing').getOrElse('false'),
@@ -64,13 +64,15 @@ android {
 // Only the isolated debug fixture has a higher version. Never affect release builds.
 androidComponents.onVariants(androidComponents.selector().withBuildType("debug")) { variant ->
     if (providers.gradleProperty('updateFixture').isPresent()) {
-        variant.outputs.each { it.versionCode.set(19) }
+        variant.outputs.each { it.versionCode.set(20) }
     }
 }
 
 def ambientAssets = tasks.register('ambientAssets', Sync) {
     from(rootProject.file('../themes/ambient-glass')) {
-        include 'config.json', 'wallpapers/**', 'CREDITS.md'
+        include 'config.json', 'wallpapers/captions.txt', 'CREDITS.md'
+        include 'wallpapers/08-*.jpg'
+        (1..6).each { number -> include "wallpapers/hd-0" + number + "-*.jpg" }
         into 'ambient-glass'
     }
     into layout.buildDirectory.dir('generated/openhomeAssets')

@@ -6,3 +6,10 @@
 06-alpine-waterscape.jpg	Alpine Waterscape & Mountain Peaks
 07-mount-baker.jpg	Mount Baker, Washington
 08-shrine-pass-road.jpg	Shrine Pass, Colorado
+hd-01-alps-switzerland.jpg	Swiss Alps, Switzerland
+hd-02-atacama-chile.jpg	Atacama Desert, Chile
+hd-03-blue-horizons.jpg	Blue Horizons & Emerald Shores
+hd-04-emerald-lake.jpg	Emerald Lake & Mountains
+hd-05-occitanie-france.jpg	Taüll, Catalan Pyrenees, Spain
+hd-06-alpine-waterscape.jpg	Alpine Waterscape & Mountain Peaks
+hd-07-mount-baker.jpg	Mount Baker, Washington

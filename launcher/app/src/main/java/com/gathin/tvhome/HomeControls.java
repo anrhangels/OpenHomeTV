@@ -9,7 +9,6 @@ import android.provider.Settings;
 import android.view.*;
 import android.widget.*;
 import java.util.*;
-import java.util.function.IntConsumer;
 
 final class HomeControls {
     private final MainActivity home;
@@ -17,18 +16,26 @@ final class HomeControls {
     private final boolean ru;
     private final String[] commands;
     private final String[] bindings = {"double","holdHome","back","holdBack","down","gear","menu"};
-    private final int[] defaults = {1,2,3,4,5,2,0};
+    private final int[] defaults = {0,2,3,4,5,2,0};
     private final String[] quick;
-    private static final String DEFAULT_QUICK = "0,1,2,3,4,5,6,7";
+    private static final String DEFAULT_QUICK = "1,2,3,4,5,6,7";
     private Dialog active;
 
     HomeControls(MainActivity home) {
         this.home = home;
         prefs = home.getSharedPreferences(Config.SETTINGS_NAME,0);
+        SharedPreferences.Editor cleanup=prefs.edit().remove("pins");
+        for (String binding:bindings) {
+            String key="key."+binding;
+            if (prefs.getInt(key,0)==1) cleanup.putInt(key,0);
+        }
+        List<String> saved=list("quick",DEFAULT_QUICK);
+        if (saved.removeAll(Collections.singleton("0"))) cleanup.putString("quick",String.join(",",saved));
+        cleanup.apply();
         ru = TvPanel.russian(home);
-        commands = ru ? new String[]{"Отключено","Быстрый доступ","Быстрое управление","В начало панели","Заставка","Библиотека","Источники","Настройки OpenHome","Тёмный экран"}
-                : new String[]{"Off","Shortcuts","Quick controls","First app","Screensaver","Library","Inputs","OpenHome settings","Dark screen"};
-        quick = new String[]{commands[1],"Wi-Fi","Bluetooth",commands[6],commands[8],commands[4],commands[7],
+        commands = ru ? new String[]{"Отключено",null,"Быстрое управление","В начало панели","Заставка","Библиотека","Источники","Настройки OpenHome","Тёмный экран"}
+                : new String[]{"Off",null,"Quick controls","First app","Screensaver","Library","Inputs","OpenHome settings","Dark screen"};
+        quick = new String[]{null,"Wi-Fi","Bluetooth",commands[6],commands[8],commands[4],commands[7],
             ru ? "Настройки ТВ" : "TV settings", home.getString(R.string.update_title), ru ? "Обои" : "Wallpaper",commands[5],
             ru ? "Таймер экрана" : "Screen timer",ru ? "Изображение" : "Picture"};
     }
@@ -40,7 +47,9 @@ final class HomeControls {
     }
 
     void close() {
+        home.closeOverlay();
         if (active!=null) active.dismiss();
+        active=null;
     }
 
     boolean simple() { return prefs.getBoolean("simple",false); }
@@ -86,80 +95,6 @@ final class HomeControls {
         return values;
     }
 
-    List<String> pinned() {
-        List<String> pins = list("pins","");
-        pins.removeIf(pkg -> OpenOnStart.intent(home.getPackageManager(),pkg)==null);
-        pins.removeAll(list("hidden",""));
-        return pins;
-    }
-
-    void appChoices(TvPanel panel, IntConsumer again) {
-        List<String> pins = pinned();
-        List<String> hidden = list("hidden","");
-        installed().forEach((pkg,name) -> {
-            if (hidden.contains(pkg)) return;
-            int index = panel.rows.size();
-            int pos = pins.indexOf(pkg);
-            panel.row((pos<0 ? "＋   " : (pos+1)+"    ")+name, () -> {
-                toggle(pkg);
-                again.accept(index);
-            });
-        });
-    }
-
-    private void toggle(String pkg) {
-        List<String> pins = pinned();
-        if (!pins.remove(pkg)) {
-            if (pins.size()==3) {
-                toast(ru ? "Сначала уберите один из трёх ярлыков" : "Remove one shortcut first");
-                return;
-            }
-            pins.add(pkg);
-        }
-        prefs.edit().putString("pins",String.join(",",pins)).apply();
-    }
-
-    void choose(int focus) {
-        TvPanel p = new TvPanel(home,commands[1]);
-        p.text(ru ? "До трёх приложений в порядке выбора" : "Up to three apps in selection order",15,0xffbfc9d3);
-        appChoices(p,this::choose);
-        p.row(ru ? "Готово" : "Done", this::switcher);
-        present(p,focus);
-    }
-
-    void switcher() {
-        List<String> pins = pinned();
-        if (pins.isEmpty()) { if (!simple()) chooseEmpty(); return; }
-        TvPanel panel = new TvPanel(home,commands[1]);
-        Map<String,String> names = installed();
-        LinearLayout strip = new LinearLayout(home);
-        panel.width = 42 + 164*pins.size();
-        panel.body.addView(strip);
-        for (String pkg : pins) {
-            TextView tile = panel.row(names.getOrDefault(pkg,pkg), () -> launch(OpenOnStart.intent(home.getPackageManager(),pkg)));
-            panel.body.removeView(tile);
-            tile.setGravity(Gravity.CENTER);
-            tile.setSingleLine(true);
-            tile.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            try {
-                android.graphics.drawable.Drawable icon = home.getPackageManager().getApplicationIcon(pkg);
-                icon.setBounds(0,0,panel.dp(54),panel.dp(54));
-                tile.setCompoundDrawables(null,icon,null,null);
-                tile.setCompoundDrawablePadding(panel.dp(10));
-            } catch (PackageManager.NameNotFoundException ignored) { }
-            if (!simple()) tile.setOnLongClickListener(v -> { panel.dialog.dismiss(); choose(0); return true; });
-            strip.addView(tile,panel.dp(164),panel.dp(122));
-        }
-        if (!simple()) panel.row(ru ? "Изменить" : "Edit", () -> choose(0)).setGravity(Gravity.CENTER);
-        present(panel,0);
-    }
-
-    private void chooseEmpty() {
-        TvPanel p = new TvPanel(home,commands[1]);
-        p.row(ru ? "Выбрать приложения" : "Choose apps", () -> choose(0));
-        present(p,0);
-    }
-
     void toast(String message) { Toast.makeText(home,message,Toast.LENGTH_SHORT).show(); }
 
     private void launch(Intent intent) {
@@ -169,11 +104,14 @@ final class HomeControls {
         toast(ru ? "Действие недоступно на этом ТВ" : "Unavailable on this TV");
     }
 
-    int binding(int i) { return prefs.getInt("key."+bindings[i], defaults[i]); }
+    int binding(int i) {
+        // Keep serialized command IDs stable for existing remotes and backups.
+        int id=prefs.getInt("key."+bindings[i], defaults[i]);
+        return id>0 && id<commands.length && commands[id]!=null ? id : 0;
+    }
 
     void run(int command) {
         switch (command) {
-            case 1: switcher(); break;
             case 2: quickPanel(); break;
             case 3: home.firstApp(); break;
             case 4: launch(new Intent(home,ClockActivity.class)); break;
@@ -194,24 +132,55 @@ final class HomeControls {
 
     private String quickTitle(String id, Map<String,String> names) {
         if (id.startsWith("app.")) return names.get(id.substring(4));
-        for (int i=0;i<quick.length;i++) if (id.equals(""+i)) return quick[i];
+        for (int i=1;i<quick.length;i++) if (id.equals(""+i)) return quick[i];
         return null;
     }
 
     void quickPanel() {
-        TvPanel panel = new TvPanel(home,commands[2]);
-        Map<String,String> names = installed();
-        panel.width = 590;
+        TvPanel panel = new TvPanel(home,commands[2],true);
+        List<String> items = list("quick",DEFAULT_QUICK);
+        Map<String,String> names = new HashMap<>();
+        PackageManager pm = home.getPackageManager();
+        for (String id : items) {
+            if (!id.startsWith("app.")) continue;
+            String pkg=id.substring(4);
+            try {
+                android.content.pm.ApplicationInfo app=pm.getApplicationInfo(pkg,0);
+                names.put(pkg,prefs.getString("name."+pkg,Cards.cleanLabel(app.loadLabel(pm).toString(),pkg)));
+            } catch (PackageManager.NameNotFoundException ignored) {}
+        }
+        panel.width = 400;
+        panel.body.setPadding(panel.dp(14),panel.dp(6),panel.dp(14),panel.dp(8));
+        panel.gravity=Gravity.END|Gravity.CENTER_VERTICAL;
+        android.media.AudioManager audio=home.getSystemService(android.media.AudioManager.class);
+        if (audio!=null && !audio.isVolumeFixed()) {
+            int stream=android.media.AudioManager.STREAM_MUSIC;
+            TextView label=panel.text(ru ? "Громкость" : "Volume",14,0xffcccccc);
+            SeekBar volume=new SeekBar(home);
+            volume.setKeyProgressIncrement(1);
+            volume.setContentDescription(label.getText());
+            volume.setMax(audio.getStreamMaxVolume(stream));
+            volume.setProgress(audio.getStreamVolume(stream));
+            volume.setProgressTintList(android.content.res.ColorStateList.valueOf(Color.WHITE));
+            volume.setThumbTintList(android.content.res.ColorStateList.valueOf(Color.WHITE));
+            volume.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                public void onProgressChanged(SeekBar bar,int value,boolean user) {
+                    if (user) audio.setStreamVolume(stream,value,0);
+                }
+                public void onStartTrackingTouch(SeekBar bar) {}
+                public void onStopTrackingTouch(SeekBar bar) {}
+            });
+            panel.body.addView(volume,-1,panel.dp(35));
+        }
         int[] icons = {R.drawable.ic_apps, R.drawable.ic_wifi, R.drawable.oh_bluetooth, R.drawable.ic_input,
                 R.drawable.oh_dark, R.drawable.oh_clock, R.drawable.ic_home_settings, R.drawable.ic_settings,
                 R.drawable.ic_update, R.drawable.ic_picture, R.drawable.ic_apps, R.drawable.oh_clock, R.drawable.ic_livetv};
-        List<String> items = list("quick",DEFAULT_QUICK);
         items.removeIf(id -> quickTitle(id,names)==null || simple() && id.equals("10"));
         if (!simple()) items.add("edit");
         else if (!items.contains("6")) items.add("6");
         LinearLayout row=null;
         for (int i=0;i<items.size();i++) {
-            if (i%3==0) {
+            if (i%2==0) {
                 row=new LinearLayout(home);
                 panel.body.addView(row);
             }
@@ -224,7 +193,7 @@ final class HomeControls {
             });
             panel.body.removeView(tile);
             tile.setGravity(Gravity.CENTER);
-            tile.setTextSize(15);
+            tile.setTextSize(14);
             tile.setMaxLines(2);
             tile.setEllipsize(android.text.TextUtils.TruncateAt.END);
             boolean app=id.startsWith("app.");
@@ -235,26 +204,31 @@ final class HomeControls {
             } catch (PackageManager.NameNotFoundException e) {
                 icon=home.getDrawable(R.drawable.ic_apps).mutate();
             }
-            icon.setBounds(0,0,panel.dp(26),panel.dp(26));
-            tile.setCompoundDrawables(null,icon,null,null);
-            tile.setCompoundDrawablePadding(panel.dp(7));
+            icon.setBounds(0,0,panel.dp(21),panel.dp(21));
+            tile.setCompoundDrawablesRelative(icon,null,null,null);
+            tile.setCompoundDrawablePadding(panel.dp(8));
+            tile.setGravity(Gravity.CENTER_VERTICAL);
+            tile.setPadding(panel.dp(12),0,panel.dp(6),0);
             tile.setBackground(panel.shape(0x10ffffff,14,0x12ffffff));
             tile.setOnFocusChangeListener((v,focused) -> {
                 tile.setBackground(panel.shape(focused ? 0xfff6f7fa : 0x10ffffff,14,0x12ffffff));
                 int color=focused ? 0xff101419 : Color.WHITE;
                 tile.setTextColor(color);
-                if (!app) tile.getCompoundDrawables()[1].setTint(color);
+                if (!app) tile.getCompoundDrawablesRelative()[0].setTint(color);
             });
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(panel.dp(176),panel.dp(95));
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(panel.dp(178),panel.dp(57));
             lp.setMargins(panel.dp(4),panel.dp(4),panel.dp(4),panel.dp(4));
             row.addView(tile,lp);
         }
-        present(panel,0);
+        close();
+        FrameLayout.LayoutParams placement=new FrameLayout.LayoutParams(panel.dp(panel.width),-2,panel.gravity);
+        placement.setMarginEnd(panel.dp(28));
+        placement.topMargin=placement.bottomMargin=panel.dp(24);
+        panel.attach(home,(View)panel.body.getParent(),placement);
     }
 
     private void action(String id) {
         switch (id) {
-            case "0": switcher(); break;
             case "1": launch(SystemSettings.intent(home,Settings.ACTION_WIFI_SETTINGS)); break;
             case "2": launch(SystemSettings.intent(home,Settings.ACTION_BLUETOOTH_SETTINGS)); break;
             case "3": home.inputs(); break;
@@ -294,7 +268,7 @@ final class HomeControls {
         List<String> selected = list("quick",DEFAULT_QUICK);
         selected.removeIf(id -> quickTitle(id,names)==null);
         Set<String> all = new LinkedHashSet<>(selected);
-        for (int i=0;i<quick.length;i++) all.add(""+i);
+        for (int i=1;i<quick.length;i++) all.add(""+i);
         for (String pkg : names.keySet()) all.add("app."+pkg);
         for (String id : all) {
             int index = selected.indexOf(id);
@@ -333,6 +307,7 @@ final class HomeControls {
             panel.row(labels[i]+"    ·    "+commands[binding(i)], () -> {
                 TvPanel options = new TvPanel(home,labels[at]);
                 for (int j=0;j<commands.length;j++) {
+                    if (commands[j]==null) continue;
                     final int value=j;
                     options.row(commands[j], () -> {
                         prefs.edit().putInt("key."+bindings[at],value).apply();
@@ -340,7 +315,7 @@ final class HomeControls {
                     });
                 }
                 options.dialog.setOnCancelListener(d -> remote(at));
-                present(options,binding(at));
+                present(options,Math.max(0,binding(at)-1));
             });
         }
         present(panel,focus);
@@ -386,7 +361,6 @@ final class HomeControls {
     void fromSettings(int action) {
         switch (action) {
             case 1: remote(0); break;
-            case 2: choose(0); break;
             case 3: editQuick(0); break;
             case 4: reset(0); break;
             case 5: reset(5); break;
@@ -403,7 +377,6 @@ final class HomeControls {
         TvPanel panel = new TvPanel(home,"OpenHome");
         panel.width=462;
         panel.row(ru ? "Кнопки пульта" : "Remote buttons", () -> remote(0));
-        panel.row(commands[1], () -> choose(0));
         panel.row(commands[2], () -> editQuick(0));
         panel.row(ru ? "Повторить настройку" : "Run setup again", () -> reset(0));
         panel.row(ru ? "Пройти обучение" : "Replay tour", () -> reset(5));
@@ -469,7 +442,7 @@ final class HomeControls {
         p.text("Android " + android.os.Build.VERSION.RELEASE + "   ·   API " + android.os.Build.VERSION.SDK_INT,17,Color.WHITE);
         p.text(metrics.widthPixels + " × " + metrics.heightPixels + "   ·   " + metrics.densityDpi + " dpi",17,Color.WHITE);
         p.text(home.getResources().getStringArray(R.array.update_modes)[UpdateSchedule.mode(home)],17,Color.WHITE);
-        p.row("OK", () -> options(15));
+        p.row("OK", () -> options(14));
         present(p,0);
     }
 
@@ -482,13 +455,12 @@ final class HomeControls {
             prefs.edit().putString("hidden",String.join(",",hidden)).apply();
             home.recreate();
         });
-        panel.row(ru ? "Назад" : "Back", () -> options(14));
+        panel.row(ru ? "Назад" : "Back", () -> options(13));
         present(panel,0);
     }
 
     void customize(String pkg,String label) {
         TvPanel p = new TvPanel(home,label);
-        p.row((pinned().contains(pkg) ? "−   " : "＋   ")+commands[1], () -> toggle(pkg));
         p.row(ru ? "Переименовать" : "Rename", () -> {
             EditText name = new EditText(home);
             name.setSingleLine();

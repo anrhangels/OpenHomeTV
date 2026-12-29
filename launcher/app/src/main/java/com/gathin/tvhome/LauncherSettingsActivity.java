@@ -248,7 +248,6 @@ public final class LauncherSettingsActivity extends Activity {
             navigation[i]=item;
         }
         addControl(4,ru ? "Кнопки пульта" : "Remote buttons",1);
-        addControl(4,ru ? "Переключатель приложений" : "App switcher",2);
         addControl(4,ru ? "Изменить быстрое управление" : "Edit quick controls",3);
         addControl(4,ru ? "Повторить настройку" : "Run setup again",4);
         addControl(4,ru ? "Пройти обучение" : "Replay tour",5);

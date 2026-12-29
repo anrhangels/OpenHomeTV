@@ -1,6 +1,6 @@
 # ambient-glass wallpapers
 
-Landscape wallpaper photographs sourced from Unsplash / Wikimedia Commons under free licences, cropped to 16:9 and resized for 1080p TV display:
+Landscape wallpaper photographs sourced from Unsplash / Wikimedia Commons under free licences, cropped to 16:9 and resized for TV display. Entries 01–07 below refer to the hd- variants (six UHD and one 2464×1386). The previous Full HD images are retained from CleanYourTV. Their exact attribution was not verified. Entry 08 is UHD:
 
 - 01-alps-switzerland.jpg: "Swiss Alps" (Troistorrents, Switzerland) by Vladimir Nordmann
   https://unsplash.com/photos/YKCwwjkxjsQ

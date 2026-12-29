@@ -11,7 +11,7 @@ final class SettingsFile {
     private static final Set<String> FLAGS = new HashSet<>(Arrays.asList(
             "wide","loop","remember","splash","animations","advanced_effects"));
     private static final Set<String> TEXT = new HashSet<>(Arrays.asList(
-            "quick","pins","hidden",Config.WALLPAPER_CHOICE_KEY,Config.CLOCK_FORMAT_KEY,OpenOnStart.KEY));
+            "quick","hidden",Config.WALLPAPER_CHOICE_KEY,Config.CLOCK_FORMAT_KEY,OpenOnStart.KEY));
 
     static void local(MainActivity home,boolean restore) {
         File file = new File(home.getExternalFilesDir(null),"OpenHome.json");
@@ -26,7 +26,6 @@ final class SettingsFile {
         if (FLAGS.contains(key) || key.startsWith("icon.")) return value instanceof Boolean;
         if (TEXT.contains(key) || key.startsWith("name.")) {
             if (!(value instanceof String) || value.toString().length()>8192) return false;
-            if (key.equals("pins") && value.toString().split(",").length>3) return false;
             return !key.equals(Config.CLOCK_FORMAT_KEY) || value.toString().matches("12|24|system");
         }
         if (!(value instanceof Integer)) return false;
@@ -63,6 +62,7 @@ final class SettingsFile {
                     Iterator<String> keys=settings.keys();
                     while (keys.hasNext()) {
                         String key=keys.next();
+                        if ("pins".equals(key)) continue; // Retired field in older backups.
                         Object value=settings.get(key);
                         if (!allowed(key,value)) throw new IOException();
                         if (value instanceof Boolean) editor.putBoolean(key,(Boolean)value);

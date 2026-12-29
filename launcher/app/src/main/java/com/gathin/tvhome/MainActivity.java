@@ -128,7 +128,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         nextLesson = next;
         firstApp();
         controls.toast(TvPanel.russian(this) ? "Назад — продолжить обучение" : "Back to continue the tour");
-        if (lesson==4) controls.switcher();
     }
 
     private final Runnable trainingHold = this::practiceMenu;
@@ -163,16 +162,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         return true;
     }
 
+    android.graphics.Bitmap softWallpaper() { return wallpaperPlayer.softWallpaper(); }
+
     android.graphics.drawable.Drawable wallpaperArt() {
         android.graphics.drawable.Drawable art=wallpaperPlayer.artwork();
         return art==null || art.getConstantState()==null ? null : art.getConstantState().newDrawable(getResources());
-    }
-
-    List<String> previewPackages(boolean pins) {
-        if (pins) return controls.pinned();
-        List<String> packages=new ArrayList<>();
-        for (int i=0;i<Math.min(5,adapter.appCount());i++) packages.add(adapter.packageAt(i));
-        return packages;
     }
 
     void completedSetup() { restartIdleClock(); }
@@ -275,6 +269,45 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private AppAdapter adapter;
     private RecyclerView grid;
     private FrameLayout root;
+    // Keep frequent surfaces on the existing render surface. Only one owns D-pad input.
+    private FrameLayout overlay;
+    private Runnable dismissOverlay;
+    private View returnFocus;
+    private int oldFocusPolicy, oldAccessibility;
+
+    void presentOverlay(View content, FrameLayout.LayoutParams placement, Runnable onClose) {
+        closeOverlay();
+        returnFocus = getCurrentFocus();
+        oldFocusPolicy = root.getDescendantFocusability();
+        oldAccessibility = root.getImportantForAccessibility();
+        overlay = new FrameLayout(this);
+        overlay.setBackgroundColor(0x52000000);
+        overlay.setOnClickListener(v -> closeOverlay());
+        overlay.setFocusable(false);
+        content.setClickable(true);
+        overlay.addView(content, placement);
+        dismissOverlay = onClose;
+        root.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        root.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        FrameLayout host = findViewById(android.R.id.content);
+        host.addView(overlay, new FrameLayout.LayoutParams(-1,-1));
+        content.requestFocus();
+    }
+
+    void closeOverlay() {
+        if (overlay == null) return;
+        FrameLayout old = overlay;
+        overlay = null;
+        Runnable notify = dismissOverlay;
+        dismissOverlay = null;
+        View target = returnFocus;
+        returnFocus = null;
+        root.setDescendantFocusability(oldFocusPolicy);
+        root.setImportantForAccessibility(oldAccessibility);
+        ((ViewGroup)old.getParent()).removeView(old);
+        if (target != null && target.isAttachedToWindow()) target.requestFocus();
+        if (notify != null) notify.run();
+    }
     private WallpaperPlayer wallpaperPlayer;
     private GlassView glass;
     private View ambient;
@@ -982,10 +1015,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 Motion.reduce(s);
             } else if (!focusOvershoot) {
                 // Critically damped: glides straight onto the tile without swinging past it.
-                s.setSpring(new SpringForce().setStiffness(advancedEffects ? 520f : 440f).setDampingRatio(1f));
+                s.setSpring(new SpringForce().setStiffness(1650f).setDampingRatio(1f));
             } else {
-                s.setSpring(new SpringForce().setStiffness(advancedEffects ? 320f : 260f)
-                        .setDampingRatio(advancedEffects ? 0.76f : 0.58f));
+                s.setSpring(new SpringForce().setStiffness(960f)
+                        .setDampingRatio(0.83f));
             }
         }
 
@@ -1256,7 +1289,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (welcome.active()) return;
         controls.close();
         long now = SystemClock.elapsedRealtime();
-        if (now-previousHome<480) {
+        if (controls.binding(0)!=0 && now-previousHome<480) {
             previousHome=0;
             controls.run(controls.binding(0));
             return;
@@ -1550,6 +1583,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (lamp != null) lamp.stop();
         cancelPendingFocusScroll();
         // Nothing of ours stays on screen over another app; an undecided prompt simply returns next time.
+        closeOverlay();
         if (cardPrompt != null) cardPrompt.dismiss();
         if (appLibrary != null) appLibrary.close();
         if (openPopup != null) openPopup.dismiss();
@@ -1698,6 +1732,17 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             cancelStart();
             controls.toast(TvPanel.russian(this) ? "Автозапуск отменён" : "Launch cancelled");
             return true;
+        }
+        if (overlay != null || appLibrary != null) {
+            if (event.getKeyCode()==KeyEvent.KEYCODE_BACK) {
+                if (event.getAction()==KeyEvent.ACTION_UP && !event.isCanceled()) {
+                    if (appLibrary!=null) {
+                        if (!appLibrary.dismissActions()) appLibrary.close();
+                    } else closeOverlay();
+                }
+                return true;
+            }
+            return overlay==null || super.dispatchKeyEvent(event);
         }
         if (training>=0 && !reordering && practiceKey(event)) return true;
         if (welcome.active() && !reordering) return true;
@@ -2033,6 +2078,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
+        if (appLibrary!=null && appLibrary.dismissActions()) return;
+        if (overlay!=null) { closeOverlay(); return; }
         // Home screen: Back goes nowhere, unless back_opens_clock is on.
         if (backOpensClock) startActivity(new Intent(this, ClockActivity.class));
     }
@@ -2067,7 +2114,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 if (libraryFocusPending && appLibrary == null && hasWindowFocus() && !isFinishing()) focusLibrary();
             });
         }, libraryExcludedApps);
-        openPopup = appLibrary.popup;
         appLibrary.show();
     }
 
@@ -2124,14 +2170,17 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (animations && !reducedMotion) glass.animate().alpha(1f).setDuration(180).start();
             else glass.setAlpha(1f);
             glassShown = true;
-        } else if (!animations) {
+        } else if (!animations || reducedMotion || !android.animation.ValueAnimator.areAnimatorsEnabled()) {
             springX.cancel();
             springY.cancel();
             glass.setTranslationX(x);
             glass.setTranslationY(y);
         } else {
-            springX.animateToFinalPosition(x - glassScrollShiftX);
-            springY.animateToFinalPosition(y - glassScrollShift);
+            // Retarget the current motion instead of restarting it on repeated D-pad events.
+            if (springX.isRunning() || Math.abs(glass.getTranslationX()-x)>.5f)
+                springX.animateToFinalPosition(x - glassScrollShiftX);
+            if (springY.isRunning() || Math.abs(glass.getTranslationY()-y)>.5f)
+                springY.animateToFinalPosition(y - glassScrollShift);
         }
         View item = (View) card.getParent();
         if (dockRow && (singleRow || position < COLUMNS)) {
@@ -2183,7 +2232,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     private void showHero(int position, float dockTopInRoot) {
         String label = adapter.labelAt(position);
-        int color = adapter.ambientColorAt(position);
+        int color = ambientGlow ? adapter.ambientColorAt(position) : 0;
         float y = dockTopInRoot - 14 * density - 26 * density - hero.getHeight();
         boolean changed = !label.contentEquals(heroName.getText());
         if (cinematic && heroArtAlpha > 0f) showHeroArt(position);
@@ -2219,13 +2268,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             }
             heroShown = true;
         } else if (changed) {
-            if (advancedEffects) hero.animate().cancel();
-            hero.animate().alpha(0f).translationX(-12 * density).setDuration(120).withEndAction(() -> {
-                fillHero(position, label);
-                hero.setY(y);
-                hero.setTranslationX(12 * density);
-                hero.animate().alpha(1f).translationX(0f).setDuration(200).start();
-            }).start();
+            // Commit the new title synchronously. A repeated key must never queue the old label.
+            hero.animate().cancel();
+            fillHero(position, label);
+            hero.setY(y);
+            hero.setTranslationX(0f);
+            hero.setAlpha(1f);
             if (ambientGlow && advancedEffects) {
                 transitionAmbient(color);
             } else if (ambientGlow && color != ambientColor && glowSnap) {
@@ -2451,7 +2499,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
      * name above the dock does not show (every grid tile has its name underneath).
      */
     private void showGlowOnly(int position) {
-        int color = adapter.ambientColorAt(position);
+        int color = ambientGlow ? adapter.ambientColorAt(position) : 0;
         stopAmbientAnimation();
         hero.animate().cancel();
         ambient.animate().cancel();
@@ -4160,7 +4208,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     @Override
     public void onTileLongPress(int position, View card) {
-        if (reordering || openPopup != null) return;
+        if (reordering || openPopup != null || overlay != null) return;
         if (controls.simple()) return;
         String key = adapter.keyAt(position);
         String pkg = adapter.packageAt(position);
@@ -4168,7 +4216,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (key == null || pkg == null || pkg.equals(getPackageName())) return;
         View panel = getLayoutInflater().inflate(R.layout.popup_inputs, root, false);
         LinearLayout rows = panel.findViewById(R.id.rows);
-        PopupWindow popup = glassPopup(panel, (int) (200 * density));
+        cancelHoldOk();
+        PopupWindow popup = null; // Rows close the in-window surface.
         if (dockRow && position < adapter.movableCount()) {
             boolean inDock = position < COLUMNS;
             addSettingsMenuRow(rows, popup, inDock ? R.string.tile_replace_in_dock : R.string.tile_add_to_dock,
@@ -4192,22 +4241,16 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         Intent info = SystemSettings.appInfo(this, pkg);
         if (info != null) addSettingsMenuRow(rows, popup, R.string.library_app_info, () -> open(info));
         panel.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
-        popup.setWidth(Math.max((int) (200 * density), panel.getMeasuredWidth()));
+        int menuWidth = Math.max((int) (200 * density), panel.getMeasuredWidth());
         // Dock tiles sit near the bottom of the screen: open the menu above the tile when it would not fit below.
         int[] at = new int[2];
         card.getLocationInWindow(at);
         int gap = (int) (10 * density), height = panel.getMeasuredHeight();
-        if (at[1] + card.getHeight() + gap + height <= root.getHeight()) {
-            dropIn(popup, panel, card, Gravity.START);
-        } else {
-            panel.setAlpha(0f);
-            panel.setPivotY(height);
-            panel.setScaleY(0.92f);
-            panel.setTranslationY(8 * density);
-            popup.showAtLocation(root, Gravity.NO_GRAVITY, at[0], Math.max(0, at[1] - gap - height));
-            panel.animate().alpha(1f).scaleY(1f).translationY(0f).setDuration(220)
-                    .setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f)).start();
-        }
+        FrameLayout.LayoutParams placement=new FrameLayout.LayoutParams(menuWidth,-2,Gravity.LEFT|Gravity.TOP);
+        placement.leftMargin=Math.max(0,Math.min(at[0],root.getWidth()-menuWidth));
+        int below=at[1]+card.getHeight()+gap;
+        placement.topMargin=below+height<=root.getHeight() ? below : Math.max(0,at[1]-gap-height);
+        presentOverlay(panel,placement,null);
         rows.getChildAt(0).requestFocus();
     }
 
@@ -4218,7 +4261,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         row.findViewById(R.id.status).setVisibility(View.GONE);
         ((TextView) row.findViewById(R.id.title)).setText(title);
         row.setOnClickListener(v -> {
-            popup.dismiss();
+            if (popup==null) closeOverlay(); else popup.dismiss();
             action.run();
         });
         // The OK-up after opening the menu must not activate its first row.
@@ -4232,7 +4275,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             boolean activate = pressed[0];
             pressed[0] = false;
             if (activate) {
-                popup.dismiss();
+                if (popup==null) closeOverlay(); else popup.dismiss();
                 action.run();
             }
             return true;

@@ -44,9 +44,9 @@ final class SetupScreen {
         space();
         if (step>=0) {
             LinearLayout progress=new LinearLayout(home);
-            for (int i=0;i<5;i++) {
+            for (int i=0;i<3;i++) {
                 View segment=new View(home);
-                segment.setBackgroundColor(i<=step ? 0xfff9f9f9 : 0x40ffffff);
+                segment.setBackgroundColor(i<=(step==4 ? 2 : step) ? 0xfff9f9f9 : 0x40ffffff);
                 LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(26),dp(3));
                 lp.rightMargin=dp(5);
                 progress.addView(segment,lp);
@@ -57,8 +57,8 @@ final class SetupScreen {
         heading.setPadding(0,dp(12),0,dp(6));
         heading.setTypeface(UiFont.get(home,R.string.font_medium));
         if (step<0) {
-            TextView subtitle=label(ru ? "Выберите обои, настройте часы и соберите свою панель приложений." :
-                    "Choose a wallpaper, set the clock and arrange your favorite apps.",18,0xffd0d0d0);
+            TextView subtitle=label(ru ? "Выберите обои, формат времени и режим проверки обновлений." :
+                    "Choose a wallpaper, time format and update schedule.",18,0xffd0d0d0);
             subtitle.setMaxWidth(dp(365));
             subtitle.setLineSpacing(dp(4),1);
             subtitle.setPadding(0,0,dp(90),dp(28));
@@ -90,7 +90,7 @@ final class SetupScreen {
         panel.body.setDividerDrawable(divider);
         if (step<0) panel.body.setOrientation(LinearLayout.HORIZONTAL);
         for (TextView row:panel.rows) {
-            row.setMinHeight(dp(step==3 ? 39 : 43));
+            row.setMinHeight(dp(43));
             row.setTextSize(16);
             row.setPadding(dp(16),dp(8),dp(16),dp(8));
             row.setBackground(panel.shape(0x15ffffff,12,0x16ffffff));
@@ -145,20 +145,6 @@ final class SetupScreen {
                 date.setShadowLayer(dp(8),0,dp(2),Color.BLACK);
                 preview.addView(date);
             }
-        }
-        if (step==2 || step==3) {
-            LinearLayout dock=new LinearLayout(home);
-            dock.setBackground(panel.shape(0xb5101010,22,0x50ffffff));
-            dock.setPadding(dp(12),dp(12),dp(12),dp(12));
-            for (String pkg:home.previewPackages(step==3)) {
-                try {
-                    ImageView icon=new ImageView(home);
-                    icon.setImageDrawable(home.getPackageManager().getApplicationIcon(pkg));
-                    icon.setPadding(dp(8),dp(4),dp(8),dp(4));
-                    dock.addView(icon,dp(72),dp(64));
-                } catch (android.content.pm.PackageManager.NameNotFoundException ignored) { }
-            }
-            if (dock.getChildCount()>0) preview.addView(dock);
         }
     }
 }

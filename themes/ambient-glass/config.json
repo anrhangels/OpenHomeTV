@@ -14,7 +14,7 @@
   "wallpaper_captions": true,
   "wallpaper_rotation_minutes": 5,
   "wallpaper_order": "sequential",
-  "wallpaper_true_color": false,
+  "wallpaper_true_color": true,
   "wallpaper_dim": 0,
   "ambient_glow": false,
   "app_glow": false,

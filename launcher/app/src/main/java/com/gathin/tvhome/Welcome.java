@@ -26,6 +26,7 @@ final class Welcome {
         prefs = home.getSharedPreferences(Config.SETTINGS_NAME, 0);
         ru = TvPanel.russian(home);
         step = prefs.getInt("intro", 0);
+        if (step==2 || step==3) step=4;
     }
 
     boolean active() { return step < 6; }
@@ -92,11 +93,11 @@ final class Welcome {
     }
 
     private void setup(int focus) {
-        String[] titles = ru ? new String[]{"Обои","Часы и дата","Главная панель","Быстрый доступ","Обновления"}
-                : new String[]{"Wallpaper","Clock and date","Home dock","Shortcuts","Updates"};
+        String[] titles = ru ? new String[]{"Обои","Формат времени","Обновления"}
+                : new String[]{"Wallpaper","Time format","Updates"};
         TvPanel panel = new TvPanel(home, "");
         current = panel;
-        SetupScreen screen = new SetupScreen(home,panel,step,titles[step]);
+        SetupScreen screen = new SetupScreen(home,panel,step,titles[step==4 ? 2 : step]);
         if (step == 0) {
             List<File> files = WallpaperRotation.images(new File(BundledTheme.resolve(home), "wallpapers"));
             String selected = prefs.getString(Config.WALLPAPER_CHOICE_KEY, null);
@@ -119,64 +120,30 @@ final class Welcome {
                     return true;
                 });
             }
-            panel.row((selected==null ? "✓  " : "") + (ru ? "Обои по умолчанию" : "Theme rotation"), () -> {
-                prefs.edit().remove(Config.WALLPAPER_CHOICE_KEY).apply();
-                home.recreate();
-            });
-            panel.row(("none".equals(selected) ? "✓  " : "") + (ru ? "Однотонный фон" : "Solid background"), () -> change(null,0));
         } else if (step == 1) {
-            for (String mode : new String[]{"system","24","12"}) {
-                panel.row((config.clockFormat.equals(mode) ? "✓  " : "") + (mode.equals("system") ? (ru ? "Как на телевизоре" : "System format") : mode + (ru ? " ч" : " hour")), () -> {
+            for (String mode : new String[]{"24","12"}) {
+                panel.row((ClockFormat.is24(home,config.clockFormat)==mode.equals("24") ? "✓  " : "") + mode + (ru ? " ч" : " hour"), () -> {
                     prefs.edit().putString(Config.CLOCK_FORMAT_KEY,mode).apply();
                     home.recreate();
                 });
             }
-            panel.row(home.controls.dateLabel(), () -> home.controls.cycleDate());
-        } else if (step == 2) {
-            panel.text(ru ? "ОК — в начало списка. → — далее." : "OK moves an app to the front. → continues.", 15, 0xffbec8d2);
-            List<String> keys = apps.movableKeys();
-            for (String key : keys) {
-                panel.row(apps.labelAt(apps.positionOf(key)), () -> {
-                    keys.remove(key);
-                    keys.add(0,key);
-                    if (Order.save(Order.file(home), new Order(Order.dockKey(config.dockApps),keys,Math.min(keys.size(),config.columns)))) home.recreate();
-                    else {
-                        Toast.makeText(home,R.string.library_save_failed,Toast.LENGTH_SHORT).show();
-                        setup(0);
-                    }
-                });
-            }
-        } else if (step == 3) {
-            panel.text(ru ? "До трёх приложений. → — далее." : "Choose up to three apps for the switcher.",15,0xffbec8d2);
-            home.controls.appChoices(panel, this::setup);
         } else {
             panel.text(ru ? "Только стабильные версии OpenHome. Установку подтверждаете вы." : "Stable OpenHome releases. You confirm each installation.",15,0xffbec8d2);
             String[] modes = home.getResources().getStringArray(R.array.update_modes);
-            for (int i : new int[]{0,2,3}) {
+            for (int i : new int[]{0,UpdateSchedule.mode(home)==3 ? 3 : 2}) {
                 panel.row((UpdateSchedule.mode(home)==i ? "✓  " : "") + modes[i], () -> {
                     prefs.edit().putInt(UpdatePolicy.KEY,i).apply();
                     UpdateSchedule.sync(home);
-                    setup(i==0 ? 0 : i-1);
+                    setup(i==0 ? 0 : 1);
                 });
             }
-            panel.row(home.getString(R.string.update_title), () -> {
-                home.checkNow();
-                setup(3);
-            });
+
         }
-        int nextIndex=panel.rows.size();
-        panel.row(step==4 ? (ru ? "К обучению   →" : "Start tour   →") : (ru ? "Далее   →" : "Next   →"), () -> go(step+1));
-        panel.row(ru ? "Пропустить настройку" : "Skip setup", () -> go(6));
+        panel.row(step==4 ? (ru ? "К обучению   →" : "Start tour   →") : (ru ? "Далее   →" : "Next   →"), () -> go(step==1 ? 4 : step+1));
         panel.dialog.setOnCancelListener(d -> {
             if (step==0) prefs.edit().remove("startedSetup").apply();
-            go(Math.max(0,step-1));
+            go(step==4 ? 1 : Math.max(0,step-1));
         });
-        if ((step==2 || step==3) && nextIndex>0) {
-            // A long catalogue must never require paging through every app to reach Next.
-            TextView next=panel.rows.get(nextIndex);
-            next.setId(View.generateViewId());
-            for (int i=0;i<nextIndex;i++) panel.rows.get(i).setNextFocusRightId(next.getId());
-        }
         screen.show(focus);
     }
 
@@ -186,14 +153,14 @@ final class Welcome {
     }
 
     private void guide() {
-        String[] tips = ru ? new String[]{"← →   Выберите приложение","Удерживайте ОК для перемещения и настройки плитки","↓   Откройте библиотеку приложений","↑   Перейдите к источникам и настройкам","Откройте переключатель через шестерёнку → Быстрый доступ"}
-            : new String[]{"← →   Select an app","Hold OK to move or customize a tile","↓   Open the app library","↑   Reach inputs and settings","Open the gear menu and choose Shortcuts"};
-        TvPanel panel = new TvPanel(home, (ru ? "Управление" : "Remote tour") + "    " + (lesson+1) + " / 5");
+        String[] tips = ru ? new String[]{"← →   Выберите приложение","Удерживайте ОК для перемещения и настройки плитки","↓   Откройте библиотеку приложений","↑   Перейдите к источникам и настройкам"}
+            : new String[]{"← →   Select an app","Hold OK to move or customize a tile","↓   Open the app library","↑   Reach inputs and settings"};
+        TvPanel panel = new TvPanel(home, (ru ? "Управление" : "Remote tour") + "    " + (lesson+1) + " / " + tips.length);
         current = panel;
         panel.gravity = lesson==3 ? Gravity.BOTTOM : Gravity.CENTER;
         panel.text(tips[lesson],18,Color.WHITE);
         panel.row(ru ? "Попробовать" : "Try it", () -> practice());
-        panel.row(lesson==4 ? (ru ? "Готово" : "Done") : (ru ? "Далее" : "Next"), this::advance);
+        panel.row(lesson==3 ? (ru ? "Готово" : "Done") : (ru ? "Далее" : "Next"), this::advance);
         panel.row(ru ? "Завершить обучение" : "End tour", () -> go(6));
         panel.dialog.setOnCancelListener(d -> go(6));
         panel.show(0);
@@ -204,7 +171,7 @@ final class Welcome {
     }
 
     private void advance() {
-        if (++lesson==5) go(6);
+        if (++lesson==4) go(6);
         else guide();
     }
 }
