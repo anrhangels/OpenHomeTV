@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">OpenHome</string>
+    <string name="app_name">主屏幕</string>
     <string name="inputs">输入源</string>
     <string name="wifi">无线网络</string>
     <string name="settings">设置</string>
@@ -41,6 +41,7 @@
     <string name="good_morning">早上好</string>
     <string name="good_afternoon">下午好</string>
     <string name="good_evening">晚上好</string>
+    <string name="good_forenoon">上午好</string>
     <string name="good_night">晚安</string>
     <string name="festival_dussehra_greeting">十胜节快乐</string>
     <string name="festival_diwali_greeting">排灯节快乐</string>

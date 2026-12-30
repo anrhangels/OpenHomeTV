@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">OpenHome</string>
+    <string name="app_name">홈</string>
     <string name="inputs">입력</string>
     <string name="wifi">Wi-Fi</string>
     <string name="settings">설정</string>
@@ -14,6 +14,7 @@
     <string name="good_morning">좋은 아침이에요</string>
     <string name="good_afternoon">좋은 오후예요</string>
     <string name="good_evening">좋은 저녁이에요</string>
+    <string name="good_forenoon">좋은 아침이에요</string>
     <string name="good_night">편안한 밤 되세요</string>
     <string name="festival_dussehra_greeting">행복한 두세라 되세요</string>
     <string name="festival_diwali_greeting">행복한 디왈리 되세요</string>
@@ -46,7 +47,7 @@
     <string name="vpn">VPN</string>
     <string name="vpn_off">VPN 꺼짐</string>
     <string name="home_settings">기본 홈 선택</string>
-    <string name="home_settings_help">기존 홈을 선택하면 OpenHome를 홈으로 쓰지 않고, OpenHome를 선택하면 다시 돌아옵니다. 기존 런처가 활성화되어 있고 TV에 홈 선택 기능이 있어야 합니다. 기존 런처를 비활성화했다면 먼저 복원 스크립트를 실행하세요.</string>
+    <string name="home_settings_help">기존 홈을 선택하면 CleanYourTV를 홈으로 쓰지 않고, CleanYourTV를 선택하면 다시 돌아옵니다. 기존 런처가 활성화되어 있고 TV에 홈 선택 기능이 있어야 합니다. 기존 런처를 비활성화했다면 먼저 복원 스크립트를 실행하세요.</string>
     <string name="launcher_settings">런처 설정</string>
     <string name="native_settings">TV 기본 설정</string>
     <string name="columns_label">한 줄당 앱 수</string>

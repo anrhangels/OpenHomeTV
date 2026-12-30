@@ -48,18 +48,6 @@ final class WallpaperPlayer {
     private final int dimColor;
     /** The picture on screen, released once the next one has been drawn. */
     private Bitmap current;
-    private final java.util.Map<Bitmap,Bitmap> soft = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
-
-    Bitmap softWallpaper() { return soft.get(current); }
-
-    private Bitmap soften(Bitmap bitmap) {
-        Bitmap small=Bitmap.createScaledBitmap(bitmap,192,108,true);
-        Bitmap tiny=Bitmap.createScaledBitmap(small,48,27,true);
-        Bitmap result=Bitmap.createScaledBitmap(tiny,192,108,true);
-        if (small!=bitmap) small.recycle();
-        tiny.recycle();
-        return result;
-    }
     private boolean active;
     private boolean closed;
     private boolean loading;
@@ -179,11 +167,8 @@ final class WallpaperPlayer {
         decoder.shutdownNow();
     }
 
-    android.graphics.drawable.Drawable artwork() { return image.getDrawable(); }
-
     void update() {
         if (!active || closed || loading || files.isEmpty()) return;
-        if (image.getContext().getSharedPreferences(Config.SETTINGS_NAME,0).getInt("intro",0)==0) return;
         // Before network time arrives a TV without a clock battery reads 1970: changing now would flip the picture
         // at boot and again once the clock is set. The picture from showFirst stays until the time is real.
         if (!WallpaperRotation.clockSet(System.currentTimeMillis()) && !displayed.isEmpty()) return;
@@ -305,7 +290,6 @@ final class WallpaperPlayer {
     private void show(Bitmap bitmap) {
         Bitmap old = current;
         current = bitmap;
-        if (root.findViewById(R.id.grid)!=null) root.findViewById(R.id.grid).invalidate();
         // The wallpaper covers the whole root; avoid drawing the fallback colour under it.
         root.setBackground(null);
         image.setImageBitmap(bitmap);
@@ -353,7 +337,6 @@ final class WallpaperPlayer {
             // One copy in GPU memory instead of a software bitmap plus its texture; the decode stays off the UI
             // thread for rotations, and Home's return no longer uploads 4-8 MB to the GPU.
             Bitmap gpu = decoded.copy(Bitmap.Config.HARDWARE, false);
-            soft.put(gpu==null ? decoded : gpu, soften(decoded));
             if (gpu == null) return decoded;
             decoded.recycle();
             return gpu;

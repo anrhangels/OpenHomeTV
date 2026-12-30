@@ -460,6 +460,18 @@ final class Config {
         return primary.isDirectory() ? primary : fallback.get();
     }
 
+    /**
+     * False while a pushed theme is known (readOverlay kept its private copy) but its folder cannot be read yet.
+     * At boot some TVs start Home before shared storage is up (Xiaomi MiTV-MOEU0, Google TV 14): config.json then
+     * comes from the copy, but the wallpapers only live in the folder, so Home came up without them until restarted.
+     */
+    static boolean themeFolderReady(Context ctx) {
+        if (!new File(ctx.getFilesDir(), FILE_NAME).isFile()) return true;
+        File dir = dir(ctx);
+        return dir != null && Environment.MEDIA_MOUNTED.equals(Environment.getExternalStorageState())
+                && new File(dir, FILE_NAME).isFile();
+    }
+
     static Config load(Context ctx) {
         Resources res = ctx.getResources();
         List<String> dock = new ArrayList<>(Arrays.asList(res.getStringArray(R.array.dock_apps)));
@@ -576,10 +588,9 @@ final class Config {
         boolean dockBandAll = res.getBoolean(R.bool.dock_band_all);
         boolean applied = false;
 
-        File dir = BundledTheme.resolve(ctx);
+        File dir = dir(ctx);
         File file = dir != null ? new File(dir, FILE_NAME) : null;
-        boolean mounted = (dir != null && ctx.getFilesDir().equals(dir.getParentFile()))
-                || Environment.MEDIA_MOUNTED.equals(Environment.getExternalStorageState());
+        boolean mounted = Environment.MEDIA_MOUNTED.equals(Environment.getExternalStorageState());
         JSONObject json = readOverlay(ctx, file, mounted);
         if (json != null) {
             applied = true;
@@ -727,17 +738,30 @@ final class Config {
         List<File> wallpapers = new ArrayList<>();
         if (rotationMinutes > 0 && dir != null && wallpaperEnabled) {
             wallpapers.addAll(WallpaperRotation.images(new File(dir, "wallpapers")));
-            if (ctx.getFilesDir().equals(dir.getParentFile())) {
-                File first = WallpaperRotation.find(wallpapers, BundledTheme.FIRST);
-                if (first != null) Collections.rotate(wallpapers, -wallpapers.indexOf(first));
-            }
         }
         if (wallpapers.isEmpty() && wallpaper != null) wallpapers.add(wallpaper);
         // An on-TV wallpaper pick overrides the theme: a filename from the wallpapers/
         // collection, or "none". Unset means the theme decides (off by default).
         String wallpaperChoice = choices.getString(WALLPAPER_CHOICE_KEY, null);
-        List<File> chosen = WallpaperRotation.chosen(dir == null ? Collections.emptyList()
-                : WallpaperRotation.images(new File(dir, "wallpapers")), wallpaper, wallpaperChoice);
+        List<File> available = new ArrayList<>(WallpaperRotation.images(
+                dir == null ? null : new File(dir, "wallpapers")));
+        List<File> winter = Winter.images(ctx);
+        boolean seasonal = Winter.ROTATE.equals(wallpaperChoice) && !winter.isEmpty();
+        available.addAll(winter);
+        List<File> chosen = WallpaperRotation.chosen(available, wallpaper, wallpaperChoice);
+        if (seasonal && chosen == null && !winter.isEmpty()) {
+            wallpapers.clear();
+            wallpapers.addAll(winter);
+            wallpaperEnabled = true;
+            wallpaper = null;
+            rotationMinutes = 30;
+        }
+        if ((seasonal && chosen == null) || (chosen != null && !chosen.isEmpty() && winter.contains(chosen.get(0)))) {
+            clockWallpaper = true;
+            clockWallpaperDim = 50;
+            wallpaperDim = 22;
+            wallpaperCaptions = false;
+        }
         if (chosen != null) {
             wallpapers.clear();
             wallpapers.addAll(chosen);
@@ -749,33 +773,6 @@ final class Config {
         Festival festival = json == null ? Festival.NONE : Festival.parse(festivalName(json),
                 string(json, "festival_until", ""), string(json, "greeting", ""), string(json, "accent_color", ""));
 
-        libraryExcludedApps = new ArrayList<>(libraryExcludedApps);
-        for (String pkg : choices.getString("hidden","").split(",")) {
-            if (!pkg.isEmpty()) {
-                libraryExcludedApps.add(pkg);
-            }
-        }
-        library = true;
-        // Keep a route to the library if Down has been reassigned.
-        libraryButton = libraryButton || choices.getInt("key.down",5)!=5;
-        if ("MTCMSD6683EU_KIVI".equals(android.os.Build.PRODUCT)) {
-            libraryExcludedApps.add("mediatek.factorymenu.ui");
-            libraryExcludedApps.add("com.mstar.android.tv.disclaimercustomization");
-            libraryExcludedApps.add("com.mediatek.tv.service");
-            libraryExcludedApps.add("com.airoha.android.bluetoothlegatt");
-        }
-        showLibraryPill = false;
-        openOnStartChoice = true;
-        singleRow = dockRow && rowsBelow == 0;
-        dockBandAll = singleRow;
-        if (choices.getBoolean("simple", false)) {
-            columns = 4;
-            showNetworkPill = false;
-            showInputsPill = false;
-            library = false;
-            libraryButton = false;
-            reorderButton = false;
-        }
         return new Config(dock, fillDock, hidden, libraryApps, libraryExcludedApps, liveTv, liveTvAction, liveTvInputId, packageMap(launchActions), packageMap(appLabels),
                 packageMap(appBanners), panelService, panelAction, panelExtra, coocaaSources, inputAction, inputSources, inputUriScheme, Math.max(1, columns),
                 Math.max(0, rowsBelow), animations, advancedEffects, shamsi, greetingName, moduleCards, reducedMotion, bootToLiveTv,

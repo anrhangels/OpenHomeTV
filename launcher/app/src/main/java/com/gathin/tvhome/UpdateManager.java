@@ -32,9 +32,10 @@ final class UpdateManager {
     private volatile boolean cancelled,checking;
     private Listener listener;
     private UpdateManager(Context context) { this.context=context; prefs=context.getSharedPreferences("openhometv_updates",Context.MODE_PRIVATE); worker.allowCoreThreadTimeOut(true); }
+    volatile boolean deferred;
     boolean isChecking() { return checking; }
     void attach(Listener value, boolean force) { listener=value; UpdateSchedule.sync(context); check(force); notifyChanged(); }
-    void detach(Listener value) { if(listener==value) listener=null; cancelDownload(); }
+    void detach(Listener value) { if(listener==value) listener=null; }
     private void notifyChanged() { main.post(() -> { if(listener!=null) listener.changed(); }); }
     void cancelDownload() { if(state==DOWNLOADING || state==VERIFYING) cancelled=true; }
     void check(boolean force) { check(force,null); }
@@ -43,6 +44,7 @@ final class UpdateManager {
             if(completion!=null) main.post(completion);
             return;
         }
+        deferred=false;
         checking=true;
         worker.execute(() -> {
             try {
@@ -58,7 +60,7 @@ final class UpdateManager {
                 if(!cache.isEmpty()) releases=UpdateFeed.parse(cache,BuildConfig.UPDATE_REPO,context.getPackageName(),code,Build.VERSION.SDK_INT,certificate,BuildConfig.UPDATE_TRACK,BuildConfig.UPDATE_VARIANT);
                 restoreVerifiedUpdate();
                 if(!UpdatePolicy.due(UpdateSchedule.mode(context),force,now,prefs.getLong("success",0),
-                        prefs.getLong("attempt",0),prefs.getLong("blocked_until",0))) return;
+                        prefs.getLong("attempt",0),prefs.getLong("blocked_until",0))) { deferred=force; return; }
                 prefs.edit().putLong("attempt",now).apply(); state=CHECKING; notifyChanged();
                 JSONArray combined=new JSONArray();
                 for(int page=1;page<=3;page++) {

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">OpenHome</string>
+    <string name="app_name">Головний екран</string>
     <string name="inputs">Джерела</string>
     <string name="wifi">Wi-Fi</string>
     <string name="settings">Налаштування</string>
@@ -14,6 +14,7 @@
     <string name="good_morning">Доброго ранку</string>
     <string name="good_afternoon">Добрий день</string>
     <string name="good_evening">Добрий вечір</string>
+    <string name="good_forenoon">Доброго ранку</string>
     <string name="good_night">Доброї ночі</string>
     <string name="festival_dussehra_greeting">Зі святом Дашахра!</string>
     <string name="festival_diwali_greeting">Зі святом Дівалі!</string>
@@ -47,7 +48,7 @@
     <string name="vpn">VPN</string>
     <string name="vpn_off">VPN вимкнено</string>
     <string name="home_settings">Головний екран за замовчуванням</string>
-    <string name="home_settings_help">Виберіть оригінальний головний екран, щоб більше не використовувати OpenHome як головний екран, або OpenHome, щоб повернутися. Оригінальний головний екран має бути увімкнений, а телевізор має показувати вибір головного екрана; якщо його було вимкнено, спершу скористайтеся скриптом відновлення.</string>
+    <string name="home_settings_help">Виберіть оригінальний головний екран, щоб більше не використовувати CleanYourTV як головний екран, або CleanYourTV, щоб повернутися. Оригінальний головний екран має бути увімкнений, а телевізор має показувати вибір головного екрана; якщо його було вимкнено, спершу скористайтеся скриптом відновлення.</string>
     <string name="launcher_settings">Налаштування лаунчера</string>
     <string name="native_settings">Налаштування виробника</string>
     <string name="columns_label">Застосунків у рядку</string>

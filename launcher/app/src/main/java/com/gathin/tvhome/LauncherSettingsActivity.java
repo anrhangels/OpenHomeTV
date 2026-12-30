@@ -30,7 +30,7 @@ public final class LauncherSettingsActivity extends Activity {
     private SharedPreferences choices;
     private final TextView[] columnChoices = new TextView[4];
     private final TextView[] rowChoices = new TextView[4];
-    private static final int[] DOCK_OPACITIES = {100, 70, 50, 40, 30};
+    private static final int[] DOCK_OPACITIES = {100, 70, 50, 30};
     private final TextView[] dockChoices = new TextView[DOCK_OPACITIES.length];
     private static final String[] CLOCK_FORMATS = {"system", "12", "24"};
     private final TextView[] clockChoices = new TextView[CLOCK_FORMATS.length];
@@ -51,10 +51,6 @@ public final class LauncherSettingsActivity extends Activity {
         super.onCreate(state);
         setContentView(R.layout.activity_launcher_settings);
         choices = getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE);
-        findViewById(R.id.openOptions).setOnClickListener(v -> {
-            setResult(RESULT_OK,new Intent().putExtra("options",true));
-            finish();
-        });
         TextView mode = findViewById(R.id.updateMode);
         String[] modes = getResources().getStringArray(R.array.update_modes);
         mode.setText(getString(R.string.update_mode, modes[UpdateSchedule.mode(this)]));
@@ -73,7 +69,7 @@ public final class LauncherSettingsActivity extends Activity {
         });
         Config config = Config.load(this);
         View reorderChoice = findViewById(R.id.reorderChoice);
-        reorderChoice.setVisibility(choices.getBoolean("simple",false) ? View.GONE : View.VISIBLE);
+        reorderChoice.setVisibility(config.launcherSettingsButton ? View.VISIBLE : View.GONE);
         reorderChoice.setOnClickListener(v -> {
             setResult(RESULT_OK, new Intent().putExtra(EXTRA_REORDER, true));
             finish();
@@ -109,7 +105,7 @@ public final class LauncherSettingsActivity extends Activity {
                 refresh();
             });
         }
-        int[] dockIds = {R.id.dock100, R.id.dock70, R.id.dock50, R.id.dock40, R.id.dock30};
+        int[] dockIds = {R.id.dock100, R.id.dock70, R.id.dock50, R.id.dock30};
         for (int i = 0; i < dockIds.length; i++) {
             final int value = DOCK_OPACITIES[i];
             dockChoices[i] = findViewById(dockIds[i]);
@@ -145,7 +141,6 @@ public final class LauncherSettingsActivity extends Activity {
         }
         wallpaperChoice = findViewById(R.id.wallpaperChoice);
         wallpaperChoice.setOnClickListener(v -> showWallpaperPicker());
-        if (getIntent().getBooleanExtra("wallpaper",false)) showWallpaperPicker();
         animationsChoice = findViewById(R.id.animationsChoice);
         animationsChoice.setOnClickListener(v -> {
             animations = !animations;
@@ -194,170 +189,8 @@ public final class LauncherSettingsActivity extends Activity {
         findViewById(R.id.tvSettingsChoice).setOnClickListener(v ->
                 open(SystemSettings.intent(this, Settings.ACTION_SETTINGS)));
         refresh();
-        initSections(state);
-    }
-
-    private int page;
-    private Config previewConfig;
-
-    // FocusFinder can jump diagonally across the help text into the section rail.
-    private boolean moveWithinSection(View current, boolean down) {
-        android.view.ViewGroup group=findViewById(groups[page]);
-        ArrayList<View> buttons=group.getFocusables(View.FOCUS_FORWARD);
-        if (!buttons.contains(current)) return false;
-        android.graphics.Rect origin=new android.graphics.Rect();
-        current.getDrawingRect(origin);
-        group.offsetDescendantRectToMyCoords(current,origin);
-        android.graphics.Rect bounds=new android.graphics.Rect();
-        View best=null;
-        int distance=Integer.MAX_VALUE, lateral=Integer.MAX_VALUE;
-        for (View candidate:buttons) {
-            if (candidate==current || !candidate.isEnabled() || !candidate.isShown()) continue;
-            candidate.getDrawingRect(bounds);
-            group.offsetDescendantRectToMyCoords(candidate,bounds);
-            int dy=down ? bounds.top-origin.bottom : origin.top-bounds.bottom;
-            int dx=Math.abs(bounds.centerX()-origin.centerX());
-            if (dy>=0 && (dy<distance || (dy==distance && dx<lateral))) {
-                best=candidate;
-                distance=dy;
-                lateral=dx;
-            }
-        }
-        if (best!=null) best.requestFocus();
-        return true;
-    }
-    private final int[] groups={R.id.section0,R.id.section1,R.id.section2,R.id.section3,
-            R.id.section4,R.id.section5,R.id.section6};
-    private final TextView[] navigation=new TextView[groups.length];
-    private String[] hints;
-
-    @Override protected void onSaveInstanceState(Bundle out) {
-        super.onSaveInstanceState(out);
-        out.putInt("section",page);
-    }
-
-    private void initSections(Bundle state) {
-        boolean ru=TvPanel.russian(this);
-        String[] names=ru ? new String[]{"Оформление","Главный экран","Часы и дата","Анимации","Управление","Обновления","Система"}
-                : new String[]{"Appearance","Home screen","Clock and date","Motion","Controls","Updates","System"};
-        hints=ru ? new String[]{"При нуле дополнительных рядов приложения прокручиваются по горизонтали.",
-                "Удерживайте ОК на приложении, чтобы переместить его или изменить значок.",
-                "Выберите формат часов для главного экрана и заставки.",
-                "Для медленных телевизоров можно отключить дополнительные эффекты.",
-                "Нажмите на шестерёнку для быстрого управления. Удерживайте ОК на ней, чтобы открыть настройки.",
-                "OpenHome предлагает только стабильные версии. Установку подтверждаете вы.",
-                "Здесь открываются системные меню Android TV."}
-            : new String[]{"With zero extra rows, apps scroll horizontally.","Hold OK on a tile to move or edit it.",
-                "Choose the time format for Home and the screensaver.","Turn off extra effects for slower TVs.",
-                "Press the gear for quick controls. Hold OK for full settings.","Stable versions only. You confirm each installation.",
-                "Open system menus on Android TV."};
-        ((TextView)findViewById(R.id.versionLabel)).setText("v"+BuildConfig.VERSION_NAME);
-        ((TextView)findViewById(R.id.previewLabel)).setText(ru ? "Предпросмотр" : "Preview");
-        LinearLayout nav=findViewById(R.id.settingsNavigation);
-        for (int i=0;i<groups.length;i++) {
-            final int section=i;
-            TextView item=new TextView(this);
-            item.setId(View.generateViewId());
-            item.setText(names[i]);
-            item.setTextSize(16);
-            item.setTextColor(getColorStateList(R.color.oh_text));
-            item.setBackgroundResource(R.drawable.settings_choice_bg);
-            item.setGravity(android.view.Gravity.CENTER_VERTICAL);
-            item.setPadding(dp(13),0,0,0);
-            item.setFocusable(true);
-            item.setOnFocusChangeListener((v,focused) -> { if (focused) section(section); });
-            item.setOnClickListener(v -> {
-                View first=findViewById(item.getNextFocusRightId());
-                if (first!=null) first.requestFocus();
-            });
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(45));
-            lp.bottomMargin=dp(6);
-            nav.addView(item,lp);
-            navigation[i]=item;
-        }
-        addControl(4,ru ? "Кнопки пульта" : "Remote buttons",1);
-        addControl(4,ru ? "Изменить быстрое управление" : "Edit quick controls",3);
-        addControl(4,ru ? "Повторить настройку" : "Run setup again",4);
-        addControl(4,ru ? "Пройти обучение" : "Replay tour",5);
-        addControl(2,ru ? "Отображение даты" : "Date display",6);
-        addControl(3,ru ? "Производительность" : "Performance",7);
-        addControl(6,ru ? "Диагностика" : "Diagnostics",8);
-        addControl(6,ru ? "Сохранить настройки" : "Export settings",9);
-        addControl(6,ru ? "Восстановить настройки" : "Import settings",10);
-        int initial=state==null ? 0 : state.getInt("section");
-        section(initial);
-        navigation[initial].requestFocus();
-    }
-
-    private int dp(int value) { return Math.round(value*getResources().getDisplayMetrics().density); }
-
-    private void addControl(int group,String label,int action) {
-        LinearLayout parent=findViewById(groups[group]);
-        TextView row=new TextView(this);
-        row.setText(label);
-        row.setTextSize(16);
-        row.setBackgroundResource(R.drawable.settings_choice_bg);
-        row.setTextColor(getColorStateList(R.color.oh_text));
-        row.setPadding(dp(18),0,dp(12),0);
-        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        row.setFocusable(true);
-        row.setOnClickListener(v -> {
-            setResult(RESULT_OK,new Intent().putExtra("openAction",action));
-            finish();
-        });
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(48));
-        lp.topMargin=dp(10);
-        parent.addView(row,lp);
-    }
-
-    private void section(int index) {
-        page=index;
-        for (int i=0;i<groups.length;i++) {
-            navigation[i].setSelected(i==index);
-            findViewById(groups[i]).setVisibility(i==index ? View.VISIBLE : View.GONE);
-        }
-        ((TextView)findViewById(R.id.sectionTitle)).setText(navigation[index].getText());
-        ((TextView)findViewById(R.id.previewHint)).setText(hints[index]);
-        if (previewConfig==null) previewConfig=Config.load(this);
-        ((SettingsPreview)findViewById(R.id.settingsPreview)).update(previewConfig,page);
-        android.widget.ScrollView scroll=findViewById(R.id.settingsScroll);
-        scroll.scrollTo(0,0);
-        ArrayList<View> buttons=findViewById(groups[index]).getFocusables(View.FOCUS_FORWARD);
-        if (!buttons.isEmpty()) {
-            View first=buttons.get(0);
-            if (first.getId()==View.NO_ID) first.setId(View.generateViewId());
-            navigation[index].setNextFocusRightId(first.getId());
-        }
-    }
-
-    @Override public boolean dispatchKeyEvent(android.view.KeyEvent event) {
-        if (event.getAction()==android.view.KeyEvent.ACTION_DOWN && getCurrentFocus()==navigation[page]) {
-            int key=event.getKeyCode();
-            if (key==android.view.KeyEvent.KEYCODE_DPAD_RIGHT) {
-                navigation[page].performClick();
-                return true;
-            }
-            if (key==android.view.KeyEvent.KEYCODE_DPAD_UP || key==android.view.KeyEvent.KEYCODE_DPAD_DOWN) {
-                int next=page+(key==android.view.KeyEvent.KEYCODE_DPAD_UP ? -1 : 1);
-                if (next>=0 && next<navigation.length) navigation[next].requestFocus();
-                return true;
-            }
-        }
-        if (event.getAction()==android.view.KeyEvent.ACTION_DOWN && event.getKeyCode()==android.view.KeyEvent.KEYCODE_DPAD_LEFT
-                && getCurrentFocus()!=null && getCurrentFocus()!=navigation[page]) {
-            View focused=getCurrentFocus();
-            if (!(focused.getParent() instanceof LinearLayout) ||
-                    ((LinearLayout)focused.getParent()).getOrientation()!=LinearLayout.HORIZONTAL ||
-                    ((LinearLayout)focused.getParent()).indexOfChild(focused)==0) {
-                navigation[page].requestFocus();
-                return true;
-            }
-        }
-        int direction=event.getKeyCode();
-        if (event.getAction()==android.view.KeyEvent.ACTION_DOWN && getCurrentFocus()!=null
-                && (direction==android.view.KeyEvent.KEYCODE_DPAD_UP || direction==android.view.KeyEvent.KEYCODE_DPAD_DOWN)
-                && moveWithinSection(getCurrentFocus(),direction==android.view.KeyEvent.KEYCODE_DPAD_DOWN)) return true;
-        return super.dispatchKeyEvent(event);
+        if (config.launcherSettingsButton) reorderChoice.requestFocus();
+        else columnChoices[Math.max(0, Math.min(columns - 4, 3))].requestFocus();
     }
 
     private void reverseRow(TextView[] views) {
@@ -366,24 +199,49 @@ public final class LauncherSettingsActivity extends Activity {
         for (int i = views.length - 1; i >= 0; i--) row.addView(views[i]);
     }
 
+    private void requestWinter() {
+        new AlertDialog.Builder(this).setTitle(R.string.winter_label).setMessage(R.string.winter_info)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(android.R.string.ok, (dialog, button) -> {
+                Toast.makeText(this, R.string.winter_loading, Toast.LENGTH_SHORT).show();
+                android.os.AsyncTask.THREAD_POOL_EXECUTOR.execute(() -> {
+                    boolean ok = Winter.download(getApplicationContext());
+                    runOnUiThread(() -> {
+                        if (isFinishing() || isDestroyed()) return;
+                        if (ok) {
+                            choices.edit().putString(Config.WALLPAPER_CHOICE_KEY, Winter.ROTATE).apply();
+                            changed();
+                            refresh();
+                        }
+                        Toast.makeText(this, ok ? R.string.wallpaper_applied : R.string.winter_error, Toast.LENGTH_LONG).show();
+                    });
+                });
+            }).show();
+    }
+
     private void showWallpaperPicker() {
-        File dir = BundledTheme.resolve(this);
+        File dir = Config.dir(this);
         List<File> images = new java.util.ArrayList<>(WallpaperRotation.images(
                 dir == null ? null : new File(dir, "wallpapers")));
+        images.addAll(Winter.images(this));
         // A theme with a single wallpaper.jpg offers that picture too (Config maps the choice back to it).
         File single = dir == null ? null : new File(dir, Config.WALLPAPER_NAME);
         if (single != null && single.isFile()) images.add(0, single);
-        String[] labels = new String[images.size() + 1];
+        String[] labels = new String[images.size() + 2];
         for (int i = 0; i < images.size(); i++) labels[i] = images.get(i).getName();
         labels[images.size()] = getString(R.string.wallpaper_none);
+        labels[images.size()+1] = getString(R.string.winter_label);
         String current = choices.getString(Config.WALLPAPER_CHOICE_KEY, null);
         int checked = "none".equals(current) ? images.size()
-                : indexOf(images, current);
+                : Winter.ROTATE.equals(current) ? images.size()+1 : indexOf(images, current);
         new AlertDialog.Builder(this)
                 .setTitle(R.string.wallpaper_label)
                 .setSingleChoiceItems(labels, checked, (dialog, which) -> {
                     dialog.dismiss();
-                    if (which == images.size()) {
+                    if (which == images.size()+1) {
+                        requestWinter();
+                        return;
+                    } else if (which == images.size()) {
                         choices.edit().putString(Config.WALLPAPER_CHOICE_KEY, "none").apply();
                     } else {
                         choices.edit().putString(Config.WALLPAPER_CHOICE_KEY,
@@ -476,10 +334,6 @@ public final class LauncherSettingsActivity extends Activity {
     }
 
     private void refresh() {
-        if (hints!=null) {
-            previewConfig=Config.load(this);
-            ((SettingsPreview)findViewById(R.id.settingsPreview)).update(previewConfig,page);
-        }
         for (int i = 0; i < columnChoices.length; i++) {
             columnChoices[i].setSelected(columns == i + 4);
         }
@@ -501,7 +355,8 @@ public final class LauncherSettingsActivity extends Activity {
         String wallpaperCurrent = choices.getString(Config.WALLPAPER_CHOICE_KEY, null);
         wallpaperChoice.setText(getString(R.string.wallpaper_state,
                 "none".equals(wallpaperCurrent) ? getString(R.string.wallpaper_none)
-                        : wallpaperCurrent != null ? wallpaperCurrent.replaceFirst("^[0-9]+-", "").replaceFirst("[.][^.]+$", "").replace('-', ' ')
+                        : Winter.ROTATE.equals(wallpaperCurrent) ? getString(R.string.winter_label)
+                        : wallpaperCurrent != null ? wallpaperCurrent
                         : getString(R.string.wallpaper_theme_default)));
         openOnStartChoice.setText(getString(R.string.open_on_start_state, openOnStartLabel()));
         followThemeChoice.setSelected(!hasOnTvChoices());

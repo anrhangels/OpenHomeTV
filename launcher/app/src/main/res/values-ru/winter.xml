@@ -1,0 +1,6 @@
+<resources>
+    <string name="winter_label">Новогодние обои · Akspic</string>
+    <string name="winter_info">Скачать 4 фото с akspic.ru для личного использования (около 8 МБ)? На главном экране и заставке они меняются каждые 30 минут. Дождитесь окончания загрузки в настройках.</string>
+    <string name="winter_loading">Загрузка обоев…</string>
+    <string name="winter_error">Не удалось загрузить все фото. Повторите попытку.</string>
+</resources>

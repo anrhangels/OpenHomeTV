@@ -2,7 +2,7 @@
 <resources>
     <string name="festival_christmas_greeting">Rojdestvo muborak</string>
     <string name="festival_new_year_greeting">Yangi yil muborak</string>
-    <string name="app_name">OpenHome</string>
+    <string name="app_name">Bosh ekran</string>
     <string name="inputs">Manbalar</string>
     <string name="wifi">Wi-Fi</string>
     <string name="settings">Sozlamalar</string>
@@ -29,7 +29,7 @@
     <string name="vpn">VPN</string>
     <string name="vpn_off">VPN oʻchiq</string>
     <string name="home_settings">Asosiy bosh ekranni tanlash</string>
-    <string name="home_settings_help">OpenHome oʻrniga eski bosh ekranga qaytish uchun uni tanlang, OpenHome ga qaytish uchun esa OpenHome ni. Eski launcher yoqilgan boʻlishi va televizorda bosh ekran tanlash oynasi boʻlishi kerak; agar u oʻchirilgan boʻlsa, avval tiklash skriptini ishga tushiring.</string>
+    <string name="home_settings_help">CleanYourTV oʻrniga eski bosh ekranga qaytish uchun uni tanlang, CleanYourTV ga qaytish uchun esa CleanYourTV ni. Eski launcher yoqilgan boʻlishi va televizorda bosh ekran tanlash oynasi boʻlishi kerak; agar u oʻchirilgan boʻlsa, avval tiklash skriptini ishga tushiring.</string>
     <string name="launcher_settings">Launcher sozlamalari</string>
     <string name="native_settings">Ishlab chiqaruvchi sozlamalari</string>
     <string name="columns_label">Qatordagi ilovalar</string>

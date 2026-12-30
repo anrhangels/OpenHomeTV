@@ -6,7 +6,6 @@ android {
     namespace 'com.gathin.tvhome'
     compileSdk 34
     buildFeatures { buildConfig true }
-    sourceSets.main.assets.srcDir(layout.buildDirectory.dir('generated/openhomeAssets'))
 
     defaultConfig {
         // Opt-in identity for firmware with a package-name HOME allowlist.
@@ -19,8 +18,8 @@ android {
         minSdk 26
         targetSdk 34
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
-        versionCode 22
-        versionName '1.1.3'
+        versionCode 23
+        versionName '1.1.4'
         // BOOT_LISTING=1 (build-and-install): builds BootListing enabled, for Hisense's Launch Management (#3304).
         manifestPlaceholders = [
             bootListing: providers.gradleProperty('bootListing').getOrElse('false'),
@@ -64,20 +63,9 @@ android {
 // Only the isolated debug fixture has a higher version. Never affect release builds.
 androidComponents.onVariants(androidComponents.selector().withBuildType("debug")) { variant ->
     if (providers.gradleProperty('updateFixture').isPresent()) {
-        variant.outputs.each { it.versionCode.set(23) }
+        variant.outputs.each { it.versionCode.set(24) }
     }
 }
-
-def ambientAssets = tasks.register('ambientAssets', Sync) {
-    from(rootProject.file('../themes/ambient-glass')) {
-        include 'config.json', 'wallpapers/captions.txt', 'CREDITS.md'
-        include 'wallpapers/08-*.jpg'
-        (1..6).each { number -> include "wallpapers/hd-0" + number + "-*.jpg" }
-        into 'ambient-glass'
-    }
-    into layout.buildDirectory.dir('generated/openhomeAssets')
-}
-tasks.named('preBuild').configure { dependsOn ambientAssets }
 
 dependencies {
     androidTestImplementation 'androidx.test:runner:1.6.2'

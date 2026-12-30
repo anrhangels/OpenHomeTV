@@ -2,7 +2,7 @@
 <resources>
     <string name="festival_christmas_greeting">Joyeux Noël</string>
     <string name="festival_new_year_greeting">Bonne année</string>
-    <string name="app_name">OpenHome</string>
+    <string name="app_name">Accueil</string>
     <string name="inputs">Sources</string>
     <string name="wifi">Wi-Fi</string>
     <string name="settings">Paramètres</string>

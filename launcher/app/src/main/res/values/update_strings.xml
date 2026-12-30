@@ -1,7 +1,6 @@
 <resources>
 <string name="update_available">Update available</string>
 <string name="update_stable">Release</string>
-<string name="update_unavailable">No compatible newer build</string>
 <string name="update_confirm">Download update?</string>
 <string name="update_yes">Yes</string>
 <string name="update_no">No</string>
@@ -13,7 +12,7 @@
 <string name="update_install">Install verified update</string>
 <string name="update_check">Check for updates</string>
 <string name="update_install_permission">Allow installation</string>
-<string name="update_install_permission_help">Android requires permission to install updates from OpenHome. Enable it in the system screen, then select the green update button again.</string>
+<string name="update_install_permission_help">Android requires permission to install updates from CleanYourTV. Enable it in the system screen, then select the green update button again.</string>
 <string name="update_installer_missing">System APK installer unavailable</string>
 <string name="opt_storage">Update requires %1$s. Available space is %2$s.</string>
 <string name="opt_interrupted">Download interrupted. Resume available.</string>
@@ -23,6 +22,5 @@
     <item>Manual only</item><item>On open (once daily)</item>
     <item>Every 24 hours</item><item>Every 6 hours</item>
 </string-array>
-<string name="open_options">More options</string>
-<string name="open_tile">Tile appearance</string>
+<string name="update_deferred">Check temporarily limited. Try again later.</string>
 </resources>

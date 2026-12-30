@@ -67,7 +67,7 @@ final class UpdateUi implements UpdateManager.Listener {
         button.setContentDescription(activity.getString(label)+(active&&manager.percent>=0?" "+manager.percent+"%":""));
         if(manual && !manager.isChecking()) {
             manual=false;
-            message(manager.state==UpdateManager.ERROR?R.string.update_failure:
+            message(manager.deferred?R.string.update_deferred:manager.state==UpdateManager.ERROR?R.string.update_failure:
                 manager.releases.isEmpty()?R.string.update_none:R.string.update_available);
         }
     }

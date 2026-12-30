@@ -42,8 +42,8 @@ public class UpdaterUiTest {
     }
     private Object field(Object value,String name) throws Exception { Field f=value.getClass().getDeclaredField(name);f.setAccessible(true);return f.get(value); }
     private JSONObject release(int code,boolean rc,String hash) throws Exception {
-        String tag=rc?"test-v3.9-rc.1":"test-v1.1.3-fixture";
-        String version=rc?"3.9-rc.1":"1.1.3-fixture";
+        String tag=rc?"test-v3.9-rc.1":"test-v1.1.4-fixture";
+        String version=rc?"3.9-rc.1":"1.1.4-fixture";
         JSONObject metadata=new JSONObject().put("schema",1).put("tag",tag).put("versionCode",code).put("versionName",version)
             .put("channel",rc?"rc":"stable").put("applicationId",context.getPackageName()).put("size",apk.length).put("sha256",hash)
             .put("signerSha256",UpdateApk.installedSigner(context)).put("minSdk",26).put("track","production").put("variant","standard").put("asset","OpenHomeTV.apk")
@@ -62,16 +62,7 @@ public class UpdaterUiTest {
             byte[] buffer=new byte[32768];int n;while((n=in.read(buffer))!=-1)out.write(buffer,0,n);apk=out.toByteArray();
         }
         context.getSharedPreferences("openhometv_updates",0).edit().clear().putString("feed","[]").putLong("success",System.currentTimeMillis()).commit();
-        context.getSharedPreferences(Config.SETTINGS_NAME,0).edit().remove(Config.WALLPAPER_CHOICE_KEY).putInt("intro",6).putInt(UpdatePolicy.KEY,UpdatePolicy.MANUAL).commit();
-        assertEquals(7,Config.load(context).wallpapers.size());
-        for (java.io.File wallpaper : Config.load(context).wallpapers) {
-            android.graphics.BitmapFactory.Options bounds=new android.graphics.BitmapFactory.Options();
-            bounds.inJustDecodeBounds=true;
-            android.graphics.BitmapFactory.decodeFile(wallpaper.getPath(),bounds);
-            assertEquals(3840,bounds.outWidth);
-            assertEquals(2160,bounds.outHeight);
-        }
-        assertEquals(BundledTheme.FIRST, Config.load(context).wallpapers.get(0).getName());
+        context.getSharedPreferences(Config.SETTINGS_NAME,0).edit().remove(Config.WALLPAPER_CHOICE_KEY).putInt(UpdatePolicy.KEY,UpdatePolicy.MANUAL).commit();
         File cached = new File(context.getCacheDir(),"updates/update.apk");
         if (cached.exists()) assertTrue(cached.delete());
         activity=rule.launchActivity(new Intent(Intent.ACTION_MAIN));manager=UpdateManager.get(context);ui=(UpdateUi)field(activity,"updateUi");
@@ -79,7 +70,7 @@ public class UpdaterUiTest {
         main(() -> assertEquals(View.GONE,activity.findViewById(R.id.btnUpdate).getVisibility()));
         Thread.sleep(1100);shot("home");
         String hash=UpdateApk.hex(MessageDigest.getInstance("SHA-256").digest(apk));
-        JSONArray feed=new JSONArray().put(release(23,false,hash)).put(release(24,true,hash));
+        JSONArray feed=new JSONArray().put(release(24,false,hash)).put(release(25,true,hash));
         Field factory=UpdateHttp.class.getDeclaredField("connectionFactory");
         factory.setAccessible(true);
         factory.set(null,(UpdateHttp.ConnectionFactory)url -> new HttpURLConnection(url) {

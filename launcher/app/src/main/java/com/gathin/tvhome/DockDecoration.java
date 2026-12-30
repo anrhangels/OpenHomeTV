@@ -24,11 +24,6 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
     private final float namesRoom;
     /** Light glass like the top bar's pills (config.xml dock_glass): a white tint that fades downwards. */
     private final boolean lightGlass;
-    private final int glassOpacity;
-    private final Paint frost = new Paint(Paint.FILTER_BITMAP_FLAG);
-    private final android.graphics.Matrix transform = new android.graphics.Matrix();
-    private android.graphics.Bitmap source;
-    private final int[] location = new int[2];
     /** Padding all round the tiles equal to the gap between them (config.xml dock_even_padding). */
     private final boolean evenPadding;
     /** The band's top and bottom the glass gradient was made for; it is remade when they move. */
@@ -58,7 +53,6 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
         this.density = density;
         this.namesRoom = names ? 22 * density : 0;
         this.lightGlass = lightGlass;
-        this.glassOpacity = opacity;
         this.evenPadding = evenPadding;
         this.bandVisible = bandVisible;
         band.setColor(translucent ? 0x8C121014 : (Math.round(opacity * 2.55f) << 24) | 0x141416);
@@ -116,12 +110,6 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
             }
         }
         if (!any) return;
-        if (parent.getContext().getSharedPreferences(Config.SETTINGS_NAME, 0).getBoolean("wide", true)) {
-            int inner = parent.getWidth() - parent.getPaddingLeft() - parent.getPaddingRight();
-            float inset = (inner / (float) dockSize - cardWidth) / 2f;
-            rect.left = parent.getPaddingLeft() + inset;
-            rect.right = parent.getWidth() - parent.getPaddingRight() - inset;
-        }
         float pad = 14 * density;
         // The band can only draw inside the grid, and the first and last dock tiles sit 12dp in from its
         // edges: a full 14dp at the sides sliced the rounded ends flat (#454). Keep the sides, with the
@@ -153,26 +141,10 @@ public class DockDecoration extends RecyclerView.ItemDecoration {
         rect.bottom += namesRoom;
         if (lightGlass && (rect.top != shaderTop || rect.bottom != shaderBottom)) {
             // The pills' glass (pill_bg: white, 18% fading to 8%), a little fainter over this much larger area.
-            band.setShader(new LinearGradient(0, rect.top, 0, rect.bottom, ((glassOpacity*36/40)<<24)|0xffffff, ((glassOpacity*13/40)<<24)|0xffffff,
+            band.setShader(new LinearGradient(0, rect.top, 0, rect.bottom, 0x24FFFFFF, 0x0DFFFFFF,
                     Shader.TileMode.CLAMP));
             shaderTop = rect.top;
             shaderBottom = rect.bottom;
-        }
-        if (lightGlass && parent.getContext() instanceof MainActivity) {
-            MainActivity home=(MainActivity)parent.getContext();
-            android.graphics.Bitmap bitmap=home.softWallpaper();
-            if (bitmap!=null) {
-                if (source!=bitmap) {
-                    source=bitmap;
-                    frost.setShader(new android.graphics.BitmapShader(bitmap,Shader.TileMode.CLAMP,Shader.TileMode.CLAMP));
-                    frost.setAlpha(146);
-                }
-                parent.getLocationInWindow(location);
-                transform.setScale(parent.getRootView().getWidth()/(float)bitmap.getWidth(),parent.getRootView().getHeight()/(float)bitmap.getHeight());
-                transform.postTranslate(-location[0],-location[1]);
-                frost.getShader().setLocalMatrix(transform);
-                c.drawRoundRect(rect,radius,radius,frost);
-            }
         }
         c.drawRoundRect(rect, radius, radius, band);
         c.drawRoundRect(rect, radius, radius, edge);
