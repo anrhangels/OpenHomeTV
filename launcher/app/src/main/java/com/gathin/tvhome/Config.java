@@ -746,7 +746,7 @@ final class Config {
         List<File> available = new ArrayList<>(WallpaperRotation.images(
                 dir == null ? null : new File(dir, "wallpapers")));
         List<File> winter = Winter.images(ctx);
-        boolean seasonal = Winter.ROTATE.equals(wallpaperChoice) && !winter.isEmpty();
+        boolean seasonal = !winter.isEmpty() && (Winter.ROTATE.equals(wallpaperChoice) || "winter:akspic".equals(wallpaperChoice) || "winter:personal".equals(wallpaperChoice) || (json == null && wallpaper == null && available.isEmpty()));
         available.addAll(winter);
         List<File> chosen = WallpaperRotation.chosen(available, wallpaper, wallpaperChoice);
         if (seasonal && chosen == null && !winter.isEmpty()) {
@@ -755,6 +755,7 @@ final class Config {
             wallpaperEnabled = true;
             wallpaper = null;
             rotationMinutes = 30;
+            wallpaperOrder = WallpaperRotation.ORDER_SEQUENTIAL;
         }
         if ((seasonal && chosen == null) || (chosen != null && !chosen.isEmpty() && winter.contains(chosen.get(0)))) {
             clockWallpaper = true;

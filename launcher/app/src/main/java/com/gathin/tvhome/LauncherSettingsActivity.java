@@ -199,26 +199,6 @@ public final class LauncherSettingsActivity extends Activity {
         for (int i = views.length - 1; i >= 0; i--) row.addView(views[i]);
     }
 
-    private void requestWinter() {
-        new AlertDialog.Builder(this).setTitle(R.string.winter_label).setMessage(R.string.winter_info)
-            .setNegativeButton(android.R.string.cancel, null)
-            .setPositiveButton(android.R.string.ok, (dialog, button) -> {
-                Toast.makeText(this, R.string.winter_loading, Toast.LENGTH_SHORT).show();
-                android.os.AsyncTask.THREAD_POOL_EXECUTOR.execute(() -> {
-                    boolean ok = Winter.download(getApplicationContext());
-                    runOnUiThread(() -> {
-                        if (isFinishing() || isDestroyed()) return;
-                        if (ok) {
-                            choices.edit().putString(Config.WALLPAPER_CHOICE_KEY, Winter.ROTATE).apply();
-                            changed();
-                            refresh();
-                        }
-                        Toast.makeText(this, ok ? R.string.wallpaper_applied : R.string.winter_error, Toast.LENGTH_LONG).show();
-                    });
-                });
-            }).show();
-    }
-
     private void showWallpaperPicker() {
         File dir = Config.dir(this);
         List<File> images = new java.util.ArrayList<>(WallpaperRotation.images(
@@ -233,14 +213,13 @@ public final class LauncherSettingsActivity extends Activity {
         labels[images.size()+1] = getString(R.string.winter_label);
         String current = choices.getString(Config.WALLPAPER_CHOICE_KEY, null);
         int checked = "none".equals(current) ? images.size()
-                : Winter.ROTATE.equals(current) ? images.size()+1 : indexOf(images, current);
+                : (current == null || Winter.ROTATE.equals(current)) ? images.size()+1 : indexOf(images, current);
         new AlertDialog.Builder(this)
                 .setTitle(R.string.wallpaper_label)
                 .setSingleChoiceItems(labels, checked, (dialog, which) -> {
                     dialog.dismiss();
                     if (which == images.size()+1) {
-                        requestWinter();
-                        return;
+                        choices.edit().putString(Config.WALLPAPER_CHOICE_KEY, Winter.ROTATE).apply();
                     } else if (which == images.size()) {
                         choices.edit().putString(Config.WALLPAPER_CHOICE_KEY, "none").apply();
                     } else {
@@ -355,7 +334,7 @@ public final class LauncherSettingsActivity extends Activity {
         String wallpaperCurrent = choices.getString(Config.WALLPAPER_CHOICE_KEY, null);
         wallpaperChoice.setText(getString(R.string.wallpaper_state,
                 "none".equals(wallpaperCurrent) ? getString(R.string.wallpaper_none)
-                        : Winter.ROTATE.equals(wallpaperCurrent) ? getString(R.string.winter_label)
+                        : (wallpaperCurrent == null || Winter.ROTATE.equals(wallpaperCurrent)) ? getString(R.string.winter_label)
                         : wallpaperCurrent != null ? wallpaperCurrent
                         : getString(R.string.wallpaper_theme_default)));
         openOnStartChoice.setText(getString(R.string.open_on_start_state, openOnStartLabel()));

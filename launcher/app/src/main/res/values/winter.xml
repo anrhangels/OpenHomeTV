@@ -1,6 +1,3 @@
 <resources>
-    <string name="winter_label">Holiday wallpapers · Akspic</string>
-    <string name="winter_info">Download 4 photos from akspic.ru for personal use (about 8 MB)? Home and clock rotate every 30 minutes. Stay in settings until finished.</string>
-    <string name="winter_loading">Downloading wallpapers…</string>
-    <string name="winter_error">Download incomplete. Please retry.</string>
+    <string name="winter_label">Holiday photos · every 30 minutes</string>
 </resources>

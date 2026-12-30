@@ -42,8 +42,8 @@ public class UpdaterUiTest {
     }
     private Object field(Object value,String name) throws Exception { Field f=value.getClass().getDeclaredField(name);f.setAccessible(true);return f.get(value); }
     private JSONObject release(int code,boolean rc,String hash) throws Exception {
-        String tag=rc?"test-v3.9-rc.1":"test-v1.1.4-fixture";
-        String version=rc?"3.9-rc.1":"1.1.4-fixture";
+        String tag=rc?"test-v3.9-rc.1":"test-v1.1.5-fixture";
+        String version=rc?"3.9-rc.1":"1.1.5-fixture";
         JSONObject metadata=new JSONObject().put("schema",1).put("tag",tag).put("versionCode",code).put("versionName",version)
             .put("channel",rc?"rc":"stable").put("applicationId",context.getPackageName()).put("size",apk.length).put("sha256",hash)
             .put("signerSha256",UpdateApk.installedSigner(context)).put("minSdk",26).put("track","production").put("variant","standard").put("asset","OpenHomeTV.apk")
@@ -70,7 +70,7 @@ public class UpdaterUiTest {
         main(() -> assertEquals(View.GONE,activity.findViewById(R.id.btnUpdate).getVisibility()));
         Thread.sleep(1100);shot("home");
         String hash=UpdateApk.hex(MessageDigest.getInstance("SHA-256").digest(apk));
-        JSONArray feed=new JSONArray().put(release(24,false,hash)).put(release(25,true,hash));
+        JSONArray feed=new JSONArray().put(release(25,false,hash)).put(release(26,true,hash));
         Field factory=UpdateHttp.class.getDeclaredField("connectionFactory");
         factory.setAccessible(true);
         factory.set(null,(UpdateHttp.ConnectionFactory)url -> new HttpURLConnection(url) {
