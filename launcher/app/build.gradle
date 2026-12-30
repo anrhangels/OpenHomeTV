@@ -18,8 +18,8 @@ android {
         minSdk 26
         targetSdk 34
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
-        versionCode 24
-        versionName '1.1.5'
+        versionCode 25
+        versionName '1.1.6'
         // BOOT_LISTING=1 (build-and-install): builds BootListing enabled, for Hisense's Launch Management (#3304).
         manifestPlaceholders = [
             bootListing: providers.gradleProperty('bootListing').getOrElse('false'),
@@ -63,7 +63,7 @@ android {
 // Only the isolated debug fixture has a higher version. Never affect release builds.
 androidComponents.onVariants(androidComponents.selector().withBuildType("debug")) { variant ->
     if (providers.gradleProperty('updateFixture').isPresent()) {
-        variant.outputs.each { it.versionCode.set(25) }
+        variant.outputs.each { it.versionCode.set(26) }
     }
 }
 

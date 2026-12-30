@@ -9,8 +9,11 @@ final class Winter {
     static synchronized List<File> images(Context ctx) {
         File dir = new File(ctx.getFilesDir(), "holiday-115");
         if (!dir.isDirectory() && !dir.mkdirs()) return Collections.emptyList();
+        // Retire only the bundled copy, leaving user wallpaper folders untouched.
+        File retired = new File(dir,"01.jpg");
+        if (retired.isFile()) retired.delete();
         List<File> photos = new ArrayList<>();
-        for (String name : new String[]{"01.jpg","02.jpg","03.jpg"}) {
+        for (String name : new String[]{"02.jpg","03.jpg"}) {
             File dest = new File(dir,name);
             if (!dest.isFile()) {
                 File tmp = new File(dir,name+".tmp");

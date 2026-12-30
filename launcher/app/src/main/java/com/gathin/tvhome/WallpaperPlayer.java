@@ -333,7 +333,11 @@ final class WallpaperPlayer {
                     decoded = mutable;
                 }
             }
-            if (dimColor != 0) new Canvas(decoded).drawColor(dimColor);
+            if ("holiday-115".equals(file.getParentFile().getName())) {
+                Bitmap framed = HolidayFrame.compose(decoded, file.getName(), this.width, this.height);
+                decoded.recycle();
+                decoded = framed;
+            } else if (dimColor != 0) new Canvas(decoded).drawColor(dimColor);
             // One copy in GPU memory instead of a software bitmap plus its texture; the decode stays off the UI
             // thread for rotations, and Home's return no longer uploads 4-8 MB to the GPU.
             Bitmap gpu = decoded.copy(Bitmap.Config.HARDWARE, false);

@@ -139,6 +139,11 @@ public final class LauncherSettingsActivity extends Activity {
             reverseRow(dockChoices);
             reverseRow(clockChoices);
         }
+        if ("01.jpg".equals(choices.getString(Config.WALLPAPER_CHOICE_KEY, null))
+                && !WallpaperRotation.images(new File(Config.dir(this), "wallpapers")).stream()
+                        .anyMatch(file -> "01.jpg".equals(file.getName()))) {
+            choices.edit().remove(Config.WALLPAPER_CHOICE_KEY).apply();
+        }
         wallpaperChoice = findViewById(R.id.wallpaperChoice);
         wallpaperChoice.setOnClickListener(v -> showWallpaperPicker());
         animationsChoice = findViewById(R.id.animationsChoice);
